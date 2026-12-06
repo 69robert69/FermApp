@@ -1,0 +1,21 @@
+build/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/api/.tmp/
+
+# Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+
+# Java API build output
+apps/api/target/
+
+# Windows installer: over GitHub's 100 MB file limit, built locally with packageMsi
+Aplicatie/*.msi

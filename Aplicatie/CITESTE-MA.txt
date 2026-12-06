@@ -1,0 +1,21 @@
+FermApp - aplicatia gata de instalat
+====================================
+
+Telefon Android: FermApp.apk
+  1. Copiaza FermApp.apk pe telefon (cablu USB, e-mail sau Google Drive) si deschide-l.
+  2. Daca telefonul cere, permite instalarea din "surse necunoscute" pentru aplicatia
+     din care ai deschis fisierul.
+  3. Porneste FermApp si intra cu contul demo:
+       e-mail: demo@fermapp.local
+       parola: FermApp-demo-2026
+
+Calculator Windows: FermApp-Windows.msi (daca exista in acest folder)
+  Dublu-click pe fisier si urmeaza pasii de instalare. FermApp apare apoi in meniul Start.
+  Fara installer: dublu-click pe Start-FermApp-Desktop.bat din folderul principal
+  (are nevoie de Java 21, https://adoptium.net).
+
+Serverul
+  Aplicatia lucreaza cu serverul FermApp. Pe calculatorul care tine serverul se porneste
+  Start-FermApp-Online.bat din folderul principal: acesta porneste serverul, il face accesibil
+  de pe internet si construieste aici un FermApp.apk nou, legat de adresa lui.
+  Fereastra trebuie lasata deschisa cat timp aplicatia este folosita.

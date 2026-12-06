@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FermApp mark: a pine leaf on a lime disc, its veins drawn like field rows seen from above. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#E7F352" android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <path android:fillColor="#04303B" android:pathData="M40,68C40,50 50,40 68,40C68,58 58,68 40,68Z" />
+    <path android:strokeColor="#E7F352" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M44,64L62,46M49,59L49,53M49,59L55,59M55.5,52.5L55.5,47.5M55.5,52.5L60.5,52.5" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="loam">#F2F3EE</color>
+    <color name="furrow">#FFFFFF</color>
+    <color name="wheat">#E2B23D</color>
+    <color name="pine">#04303B</color>
+</resources>
