@@ -98,3 +98,6 @@ private fun naturalCompare(a: String, b: String): Int {
 /** Comparator for [localeCompare]. */
 fun <T> localeComparator(numeric: Boolean = false, selector: (T) -> String): Comparator<T> =
     Comparator { x, y -> localeCompare(selector(x), selector(y), numeric) }
+
+/** A name must contain at least one letter: blank names and names of only digits or symbols are refused. */
+fun hasLetter(value: String): Boolean = value.any { it.isLetter() }

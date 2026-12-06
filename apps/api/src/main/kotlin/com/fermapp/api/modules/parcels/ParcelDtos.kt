@@ -17,6 +17,7 @@ import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
@@ -24,6 +25,10 @@ import org.openapitools.jackson.nullable.JsonNullable
 
 /** Requests and responses of the parcel endpoints. */
 object ParcelDtos {
+
+    /** A parcel name must contain at least one letter, not only spaces, digits or symbols. */
+    const val NAME_WITH_LETTER = "(?s).*\\p{L}.*"
+    const val NAME_MESSAGE = "must contain at least one letter"
 
     /** The fields of a new parcel (parcelFields in TypeScript). */
     // The order of the Java record, which the OpenAPI document keeps.
@@ -38,7 +43,8 @@ object ParcelDtos {
         @field:DecimalMin("0") @field:DecimalMax("100000") val irrigatedAreaHa: Double?,
         val tillageSystem: TillageSystem?,
     ) {
-        @field:NotNull @field:Size(min = 1, max = 120)
+        // Only the name is required, and it must contain at least one letter.
+        @field:NotNull @field:Size(min = 1, max = 120) @field:Pattern(regexp = NAME_WITH_LETTER, message = NAME_MESSAGE)
         val name: String? = Text.trim(name)
 
         @field:Size(min = 1, max = 40)
@@ -67,7 +73,7 @@ object ParcelDtos {
         notes: JsonNullable<String>?,
         irrigatedAreaHa: JsonNullable<Double>?,
     ) {
-        val name: JsonNullable<@NotNull @Size(min = 1, max = 120) String> = trimmed(name)
+        val name: JsonNullable<@NotNull @Size(min = 1, max = 120) @Pattern(regexp = NAME_WITH_LETTER, message = NAME_MESSAGE) String> = trimmed(name)
         val code: JsonNullable<@NotNull @Size(min = 1, max = 40) String> = trimmed(code)
         val geometry: JsonNullable<@NotNull @Valid PolygonInput> = geometry ?: JsonNullable.undefined()
         val locality: JsonNullable<@Size(max = 120) String> = trimmed(locality)

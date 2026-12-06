@@ -10,8 +10,12 @@ import com.fermapp.api.common.http.UpstreamHttp.UpstreamRequest
 import com.fermapp.api.common.util.Js
 import com.fermapp.api.common.util.toIsoString
 import com.fermapp.api.domain.weather.WeatherRules.HourlyWeather
+import com.fermapp.api.common.error.Errors
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import org.springframework.stereotype.Component
 import org.springframework.web.util.UriComponentsBuilder
 
@@ -91,8 +95,69 @@ class OpenMeteoClient(private val http: UpstreamHttp, private val cache: CacheSe
         val days: List<WeatherDay>,
     )
 
+    /**
+     * The forecast from Open-Meteo, or from MET Norway when Open-Meteo refuses. The free
+     * Open-Meteo API limits calls per IP address, and cloud hosts share their addresses, so
+     * the online server can get 429 for the forecast while the archive still answers.
+     */
     fun getForecast(lat: Double, lng: Double): Forecast =
         cache.cached("weather:forecast:" + coord(lat) + ":" + coord(lng), 1800, Forecast::class.java) {
+            try {
+                openMeteoForecast(lat, lng)
+            } catch (error: Errors.UpstreamFailedException) {
+                metNorwayForecast(lat, lng)
+            }
+        }
+
+    /**
+     * MET Norway's Locationforecast: hourly for about two and a half days, then in 6-hour
+     * steps, about 9 days in all. It has no radiation, evapotranspiration or (outside the
+     * Nordic countries) rain probability, so those stay empty. Times are UTC; they are shown in
+     * [FALLBACK_ZONE], the farms' time zone.
+     */
+    private fun metNorwayForecast(lat: Double, lng: Double): Forecast {
+        val url = UriComponentsBuilder.fromUriString("https://api.met.no/weatherapi/locationforecast/2.0/complete")
+            .queryParam("lat", Js.toFixed(lat, 4))
+            .queryParam("lon", Js.toFixed(lng, 4))
+            .build().encode().toUriString()
+        // MET Norway refuses requests without an identifying User-Agent.
+        val request = UpstreamRequest.get(MET_SERVICE, url).copy(headers = mapOf("User-Agent" to "FermApp/1.0"))
+        val series = http.fetchJson(request).path("properties").path("timeseries")
+        val hours = ArrayList<ForecastHourFull>()
+        val local = { time: Instant -> LocalDateTime.ofInstant(time, FALLBACK_ZONE) }
+        series.forEach { step ->
+            val time = Instant.parse(step.path("time").asText())
+            val data = step.path("data")
+            val now = data.path("instant").path("details")
+            val temperature = now.path("air_temperature").takeIf { it.isNumber }?.asDouble() ?: return@forEach
+            val humidity = now.path("relative_humidity").asDouble(0.0)
+            val windKmh = Js.round2(now.path("wind_speed").asDouble(0.0) * 3.6)
+            val hourly = data.path("next_1_hours")
+            val period = if (!hourly.isMissingNode) hourly else data.path("next_6_hours")
+            val hoursInStep = if (!hourly.isMissingNode) 1 else 6
+            if (period.isMissingNode) return@forEach
+            val rain = period.path("details").path("precipitation_amount").asDouble(0.0) / hoursInStep
+            val probability = period.path("details").path("probability_of_precipitation").takeIf { it.isNumber }?.asDouble()
+            val code = weatherCodeFor(period.path("summary").path("symbol_code").asText(""))
+            // A 6-hour step becomes six hours with the same values, so hourly rules keep working.
+            for (offset in 0 until hoursInStep) {
+                val hour = local(time.plusSeconds(3600L * offset)).format(HOUR_FORMAT)
+                hours += ForecastHourFull(hour, temperature, humidity, Js.round2(rain), probability, windKmh, code, null, null, null)
+            }
+        }
+        val days = hours.groupBy { it.time().substring(0, 10) }.map { (date, dayHours) ->
+            val temperatures = dayHours.map { it.temperatureC() }
+            WeatherDay(
+                date, temperatures.max(), temperatures.min(), Js.round2(temperatures.average()),
+                Js.round2(dayHours.sumOf { it.precipitationMm() }), null, null,
+                dayHours.maxOf { it.windKmh() }, Js.round2(dayHours.map { it.humidityPct() }.average()),
+            )
+        }
+        val offset = FALLBACK_ZONE.rules.getOffset(Instant.now()).totalSeconds
+        return Forecast(FALLBACK_ZONE.id, offset, hours, days)
+    }
+
+    private fun openMeteoForecast(lat: Double, lng: Double): Forecast {
             val url = UriComponentsBuilder.fromUriString("https://api.open-meteo.com/v1/forecast")
                 .queryParam("latitude", coord(lat))
                 .queryParam("longitude", coord(lng))
@@ -116,8 +181,8 @@ class OpenMeteoClient(private val http: UpstreamHttp, private val cache: CacheSe
                     at(hourly, "et0_fao_evapotranspiration", i),
                 )
             }
-            Forecast(data.path("timezone").asText(), data.path("utc_offset_seconds").asInt(), hours, mapDays(data.path("daily")))
-        }
+            return Forecast(data.path("timezone").asText(), data.path("utc_offset_seconds").asInt(), hours, mapDays(data.path("daily")))
+    }
 
     fun getHistory(lat: Double, lng: Double, startDate: String, endDate: String): List<WeatherDay> {
         val key = "weather:history:" + coord(lat) + ":" + coord(lng) + ":" + startDate + ":" + endDate
@@ -137,6 +202,27 @@ class OpenMeteoClient(private val http: UpstreamHttp, private val cache: CacheSe
 
     companion object {
         private const val SERVICE = "Open-Meteo"
+        private const val MET_SERVICE = "MET Norway"
+
+        /** The farms are in Romania; MET Norway's UTC times are shown in this zone. */
+        private val FALLBACK_ZONE: ZoneId = ZoneId.of("Europe/Bucharest")
+        private val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+
+        /** MET Norway's symbol code as the nearest WMO weather code, the one Open-Meteo gives. */
+        private fun weatherCodeFor(symbol: String): Int? = when {
+            symbol.isEmpty() -> null
+            "thunder" in symbol -> 95
+            "snow" in symbol -> if ("heavy" in symbol) 75 else if ("light" in symbol) 71 else 73
+            "sleet" in symbol -> 66
+            "rainshowers" in symbol -> if ("heavy" in symbol) 82 else if ("light" in symbol) 80 else 81
+            "rain" in symbol -> if ("heavy" in symbol) 65 else if ("light" in symbol) 61 else 63
+            "fog" in symbol -> 45
+            symbol.startsWith("clearsky") -> 0
+            symbol.startsWith("fair") -> 1
+            symbol.startsWith("partlycloudy") -> 2
+            symbol.startsWith("cloudy") -> 3
+            else -> null
+        }
         private val HOURLY = listOf(
             "temperature_2m", "relative_humidity_2m", "precipitation", "precipitation_probability", "wind_speed_10m",
             "shortwave_radiation", "evapotranspiration", "et0_fao_evapotranspiration", "weather_code",

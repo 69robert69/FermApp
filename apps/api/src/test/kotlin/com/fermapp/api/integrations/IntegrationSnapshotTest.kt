@@ -70,6 +70,41 @@ class IntegrationSnapshotTest {
     }
 
     @Test
+    fun `the forecast falls back to MET Norway when Open-Meteo refuses`() {
+        val http = mock(UpstreamHttp::class.java)
+        val asked = mutableListOf<UpstreamRequest>()
+        `when`(http.fetchJson(anyValue())).thenAnswer { invocation ->
+            val request = invocation.getArgument<UpstreamRequest>(0)
+            asked += request
+            if (request.url.contains("open-meteo")) throw com.fermapp.api.common.error.Errors.upstreamFailed("Open-Meteo")
+            // Two hourly steps, then one 6-hour step, in UTC (Bucharest is UTC+2 in December).
+            mapper.readTree(
+                """{"properties":{"timeseries":[
+                  {"time":"2026-12-06T20:00:00Z","data":{"instant":{"details":{"air_temperature":-3.0,"relative_humidity":90.0,"wind_speed":2.0}},
+                   "next_1_hours":{"summary":{"symbol_code":"lightrain"},"details":{"precipitation_amount":0.4}}}},
+                  {"time":"2026-12-06T21:00:00Z","data":{"instant":{"details":{"air_temperature":-1.0,"relative_humidity":80.0,"wind_speed":5.0}},
+                   "next_1_hours":{"summary":{"symbol_code":"cloudy"},"details":{"precipitation_amount":0.0}}}},
+                  {"time":"2026-12-06T22:00:00Z","data":{"instant":{"details":{"air_temperature":-2.0,"relative_humidity":85.0,"wind_speed":1.0}},
+                   "next_6_hours":{"summary":{"symbol_code":"clearsky_night"},"details":{"precipitation_amount":1.2}}}}
+                ]}}""",
+            )
+        }
+        val forecast = OpenMeteoClient(http, cache()).getForecast(44.5, 26.1)
+
+        assert(asked.last().url.startsWith("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=44.5000&lon=26.1000"))
+        assert(asked.last().headers["User-Agent"] == "FermApp/1.0")
+        assert(forecast.timezone == "Europe/Bucharest")
+        assert(forecast.hours.size == 8) { "2 hourly steps + 6 hours from the 6-hour step, got ${forecast.hours.size}" }
+        assert(forecast.hours.first().time() == "2026-12-06T22:00")
+        assert(forecast.hours.first().weatherCode() == 61)
+        assert(forecast.hours.first().windKmh() == 7.2)
+        assert(forecast.hours[2].precipitationMm() == 0.2)
+        assert(forecast.days.map { it.date } == listOf("2026-12-06", "2026-12-07"))
+        assert(forecast.days[0].tMaxC == -1.0 && forecast.days[0].tMinC == -3.0)
+        assert(forecast.days[1].precipitationMm == 1.2) { "the 6-hour step's rain split over its hours, got ${forecast.days[1].precipitationMm}" }
+    }
+
+    @Test
     fun `integrations match the snapshot`() {
         val out = linkedMapOf<String, Any?>()
 

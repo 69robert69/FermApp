@@ -120,6 +120,9 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
     val polygon = if (points.size >= 3) polygonFromPoints(points) else null
     val problem = polygon?.let(::validatePolygon)
     val metrics = if (polygon != null && problem == null) computeGeoMetrics(polygon) else null
+    // Only the name is required, and it must contain a letter. An empty irrigated area is 0 ha.
+    val nameValid = ro.fermapp.domain.hasLetter(name)
+    val irrigatedHa = if (irrigated.isBlank()) 0.0 else parseNumber(irrigated)?.takeIf { it.isFinite() && it >= 0 }
 
     fun draft() = ParcelDraft(
         name = name.trim(),
@@ -128,7 +131,7 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
         locality = locality.trim().ifEmpty { null },
         county = county.trim().ifEmpty { null },
         notes = notes.trim().ifEmpty { null },
-        irrigatedAreaHa = if (irrigated.isNotBlank()) parseNumber(irrigated) else null,
+        irrigatedAreaHa = irrigatedHa ?: 0.0,
         tillageSystem = tillage,
     )
 
@@ -188,12 +191,14 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
             }
             metrics?.let { Txt("GPS centre: ${it.center.lat.toFixed(5)}, ${it.center.lng.toFixed(5)}", TextVariant.Small) }
             problem?.let { Txt(it, TextVariant.Small, color = FarmColors.rust) }
-            Field(name, { name = it }, "Parcel name")
+            Field(name, { name = it }, "Parcel name (required)")
+            if (name.isNotEmpty() && !nameValid) Txt("The name must contain at least one letter.", TextVariant.Small, color = FarmColors.rust)
             Field(code, { code = it.uppercase() }, "Parcel code (optional)")
-            Field(locality, { locality = it }, "Locality")
-            Field(county, { county = it }, "County")
-            Field(irrigated, { irrigated = it }, "Irrigated area (ha)", keyboard = KeyboardType.Decimal)
-            Field(notes, { notes = it }, "Notes", singleLine = false)
+            Field(locality, { locality = it }, "Locality (optional)")
+            Field(county, { county = it }, "County (optional)")
+            Field(irrigated, { irrigated = it }, "Irrigated area (ha, optional, 0 when empty)", keyboard = KeyboardType.Decimal)
+            if (irrigatedHa == null) Txt("Enter the irrigated area as a number, for example 12.5.", TextVariant.Small, color = FarmColors.rust)
+            Field(notes, { notes = it }, "Notes (optional)", singleLine = false)
             Txt("Tillage technology", TextVariant.Small)
             TillagePicker(tillage, { tillage = it })
             Button(
@@ -215,7 +220,7 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
                                     "county" to values.county,
                                     "notes" to values.notes,
                                     "code" to values.code,
-                                    "irrigatedAreaHa" to (values.irrigatedAreaHa ?: kotlinx.serialization.json.JsonNull),
+                                    "irrigatedAreaHa" to (values.irrigatedAreaHa ?: 0.0),
                                 ),
                             )
                             // The technology goes through its own endpoint, so this year's history entry is kept in step.
@@ -228,7 +233,7 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
                         }
                     }
                 },
-                enabled = metrics != null && name.isNotBlank() && !saving,
+                enabled = metrics != null && nameValid && irrigatedHa != null && !saving,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (parcelId != null) "Save parcel" else "Continue") }
             if (parcelId != null) {

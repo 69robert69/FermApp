@@ -73,7 +73,8 @@ class ParcelService(
         parcel.locality = draft.locality
         parcel.county = draft.county
         parcel.notes = draft.notes
-        parcel.irrigatedAreaHa = draft.irrigatedAreaHa
+        // An irrigated area left empty is 0 ha.
+        parcel.irrigatedAreaHa = draft.irrigatedAreaHa ?: 0.0
         parcel.tillageSystem = draft.tillageSystem?.name
         if (draft.tillageSystem != null) {
             parcel.tillageHistory = mapper.valueToTree(listOf(TillageHistoryEntry(Times.currentLocalYear(), draft.tillageSystem)))
