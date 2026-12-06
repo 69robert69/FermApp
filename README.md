@@ -192,6 +192,7 @@ The OpenAPI document is served live at `/api/docs.json`.
 5. [Deployment and scaling for 1,000+ farms](docs/05-deployment-scaling.md)
 6. [Permanent online server (Render and Neon)](docs/06-online-server.md)
 7. [PostgreSQL schema](docs/schema.sql), [Flyway migrations](apps/api/src/main/resources/db/migration) and [JPA entities](apps/api/src/main/kotlin/com/fermapp/api/persistence/entity)
+
 ## License
 
 FermApp is released under the [MIT License](LICENSE). The bundled fonts (Inter, Inter Tight, Lora, Nunito Sans) are under the SIL Open Font License; their licenses are in [composeApp/licenses](composeApp/licenses).
