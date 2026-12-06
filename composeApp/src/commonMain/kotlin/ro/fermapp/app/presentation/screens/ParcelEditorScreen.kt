@@ -32,7 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+import ro.fermapp.app.data.Place
+import ro.fermapp.app.data.Places
 import ro.fermapp.app.navigation.Navigator
 import ro.fermapp.app.navigation.Routes
 import ro.fermapp.app.data.Api
@@ -113,13 +116,28 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
         fitTo = open
     }
     // A new parcel starts where the farmer is standing.
+    var gps by remember { mutableStateOf<Position?>(null) }
     LaunchedEffect(parcelId) {
-        if (parcelId == null) currentLocation()?.let { fitTo = listOf(it) }
+        if (parcelId == null) currentLocation()?.let { gps = it; fitTo = listOf(it) }
     }
 
     val polygon = if (points.size >= 3) polygonFromPoints(points) else null
     val problem = polygon?.let(::validatePolygon)
     val metrics = if (polygon != null && problem == null) computeGeoMetrics(polygon) else null
+
+    // The city and county are filled in from the parcel's centre, or from the GPS position until
+    // the parcel is drawn. A value the farmer typed is never replaced; one filled in here is
+    // updated when the parcel moves to another place.
+    var autoPlace by remember { mutableStateOf<Place?>(null) }
+    val lookupPoint = metrics?.center?.let { Position(it.lng, it.lat) } ?: gps
+    LaunchedEffect(lookupPoint?.let { "${(it.lat * 1000).toLong()},${(it.lng * 1000).toLong()}" }) {
+        val point = lookupPoint ?: return@LaunchedEffect
+        delay(800)
+        val place = Places.lookup(point) ?: return@LaunchedEffect
+        if (locality.isBlank() || locality == autoPlace?.city) place.city?.let { locality = it }
+        if (county.isBlank() || county == autoPlace?.county) place.county?.let { county = it }
+        autoPlace = place
+    }
     // Only the name is required, and it must contain a letter. An empty irrigated area is 0 ha.
     val nameValid = ro.fermapp.domain.hasLetter(name)
     val irrigatedHa = if (irrigated.isBlank()) 0.0 else parseNumber(irrigated)?.takeIf { it.isFinite() && it >= 0 }
@@ -194,8 +212,11 @@ fun ParcelEditorScreen(parcelId: String?, navigator: Navigator) {
             Field(name, { name = it }, "Parcel name (required)")
             if (name.isNotEmpty() && !nameValid) Txt("The name must contain at least one letter.", TextVariant.Small, color = FarmColors.rust)
             Field(code, { code = it.uppercase() }, "Parcel code (optional)")
-            Field(locality, { locality = it }, "Locality (optional)")
+            Field(locality, { locality = it }, "City (optional)")
             Field(county, { county = it }, "County (optional)")
+            if (autoPlace != null && (locality == autoPlace?.city || county == autoPlace?.county)) {
+                Txt("Filled in from the GPS position. You can change it.", TextVariant.Small, color = FarmColors.chaff)
+            }
             Field(irrigated, { irrigated = it }, "Irrigated area (ha, optional, 0 when empty)", keyboard = KeyboardType.Decimal)
             if (irrigatedHa == null) Txt("Enter the irrigated area as a number, for example 12.5.", TextVariant.Small, color = FarmColors.rust)
             Field(notes, { notes = it }, "Notes (optional)", singleLine = false)

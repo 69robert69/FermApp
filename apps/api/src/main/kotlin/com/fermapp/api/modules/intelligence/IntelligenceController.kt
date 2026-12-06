@@ -300,7 +300,7 @@ class IntelligenceController(
         rows += row("Parcel", "Code", data.header.code)
         rows += row("Parcel", "Area (ha)", data.header.areaHa)
         val locality = listOf(data.header.locality, data.header.county).filter { !it.isNullOrEmpty() }.joinToString(", ")
-        rows += row("Parcel", "Locality", locality)
+        rows += row("Parcel", "City", locality)
         rows += row("Crop", "Current crop", data.crop?.name ?: "Not recorded")
         rows += row("Crop", "Progress (%)", data.crop?.progress?.percent)
         rows += row("Rotation", "Score", data.rotation.result.score)

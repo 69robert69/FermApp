@@ -220,7 +220,7 @@ fun HeaderSection(data: ParcelIntelligence) {
             Stat(header.code, "Parcel code")
         }
         InfoRow("County", header.county ?: "Not filled in")
-        InfoRow("Locality", header.locality ?: "Not filled in")
+        InfoRow("City", header.locality ?: "Not filled in")
         InfoRow("GPS coordinates", "${header.lat.toFixed(5)}, ${header.lng.toFixed(5)}")
     }
 }

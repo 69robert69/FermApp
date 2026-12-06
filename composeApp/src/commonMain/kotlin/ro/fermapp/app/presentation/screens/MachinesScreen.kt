@@ -168,13 +168,13 @@ fun MachinesScreen(navigator: Navigator) {
         if (manager) {
             Section("Add a machine") {
                 Panel {
-                    Field(name, { name = it }, "Name")
-                    Choice(MACHINE_TYPES.map { (value, label) -> ChoiceOption(value, label) }, type, { type = it }, "Type")
-                    Field(brand, { brand = it }, "Brand")
-                    Field(model, { model = it }, "Model")
+                    Field(name, { name = it }, "Name (required)")
+                    Choice(MACHINE_TYPES.map { (value, label) -> ChoiceOption(value, label) }, type, { type = it }, "Type (required)")
+                    Field(brand, { brand = it }, "Brand (optional)")
+                    Field(model, { model = it }, "Model (optional)")
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Field(power, { power = it }, "Power (HP)", Modifier.weight(1f), KeyboardType.Decimal)
-                        Field(consumption, { consumption = it }, "Consumption (l/hour)", Modifier.weight(1f), KeyboardType.Decimal)
+                        Field(power, { power = it }, "Power (HP, optional)", Modifier.weight(1f), KeyboardType.Decimal)
+                        Field(consumption, { consumption = it }, "Consumption (l/h, optional)", Modifier.weight(1f), KeyboardType.Decimal)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Txt(if (tillage != null) "Suitable tillage technologies" else "Suitable tillage technologies (default for the type)", TextVariant.Small)
@@ -183,7 +183,7 @@ fun MachinesScreen(navigator: Navigator) {
                             if (next.isNotEmpty()) tillage = next
                         })
                     }
-                    Choice(team.orEmpty().map { ChoiceOption(it.userId, it.fullName) }, operatorId, { operatorId = it }, "Operator")
+                    Choice(team.orEmpty().map { ChoiceOption(it.userId, it.fullName) }, operatorId, { operatorId = it }, "Operator (optional)")
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
