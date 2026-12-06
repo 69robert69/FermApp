@@ -15,7 +15,6 @@ Calculator Windows: FermApp-Windows.msi (daca exista in acest folder)
   (are nevoie de Java 21, https://adoptium.net).
 
 Serverul
-  Aplicatia lucreaza cu serverul FermApp. Pe calculatorul care tine serverul se porneste
-  Start-FermApp-Online.bat din folderul principal: acesta porneste serverul, il face accesibil
-  de pe internet si construieste aici un FermApp.apk nou, legat de adresa lui.
-  Fereastra trebuie lasata deschisa cat timp aplicatia este folosita.
+  Aplicatia lucreaza cu serverul online FermApp (https://fermapp-api.onrender.com), pornit
+  permanent; nu trebuie instalat nimic in plus. Dupa o pauza mai lunga, serverul are nevoie de
+  aproximativ un minut ca sa raspunda la prima deschidere a aplicatiei.
