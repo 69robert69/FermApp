@@ -599,10 +599,10 @@ class JsCompatTest {
         assertEquals("75", jsNum(75.0))
         assertEquals("2.5", jsNum(2.5))
         assertEquals("1.50", 1.5.toFixed(2))
-        assertEquals("€12.450,50", formatEuro(12450.5))
-        assertEquals("€1.250", formatEuro(1250.0))
+        assertEquals("€12,450.50", formatEuro(12450.5))
+        assertEquals("€1,250", formatEuro(1250.0))
         assertEquals("-€3", formatEuro(-3.0))
-        assertEquals("€366,67/ha", formatEuroPerHa(366.666))
+        assertEquals("€366.67/ha", formatEuroPerHa(366.666))
     }
 
     @Test

@@ -211,7 +211,7 @@
     "fuelLoad" : 0.35
   },
   "implementForHarvest" : false,
-  "money" : [ "€1.250", "€12.450,50", "-€3,46", "-", "-", "€1.234.567,00", "€0" ],
+  "money" : [ "€1,250", "€12,450.50", "-€3.46", "-", "-", "€1,234,567.00", "€0" ],
   "toEuro" : [ 100, 10, 10, 10 ],
   "workEstimate" : {
     "capacityHaH" : 3.6,
@@ -3768,7 +3768,7 @@
       "savings" : null
     }, {
       "tone" : "info",
-      "message" : "Discing is the most expensive operation: €26,75/ha (estimated).",
+      "message" : "Discing is the most expensive operation: €26.75/ha (estimated).",
       "savings" : null
     }, {
       "tone" : "info",
@@ -3785,7 +3785,7 @@
       "savings" : null
     }, {
       "tone" : "info",
-      "message" : "Harvesting is the most expensive operation: €76,30/ha (estimated).",
+      "message" : "Harvesting is the most expensive operation: €76.30/ha (estimated).",
       "savings" : null
     }, {
       "tone" : "success",
@@ -3806,7 +3806,7 @@
       "savings" : null
     }, {
       "tone" : "info",
-      "message" : "Harvesting is the most expensive operation: €76,30/ha (estimated).",
+      "message" : "Harvesting is the most expensive operation: €76.30/ha (estimated).",
       "savings" : null
     }, {
       "tone" : "success",
@@ -3827,7 +3827,7 @@
       "savings" : null
     }, {
       "tone" : "info",
-      "message" : "Harvesting is the most expensive operation: €76,30/ha (estimated).",
+      "message" : "Harvesting is the most expensive operation: €76.30/ha (estimated).",
       "savings" : null
     }, {
       "tone" : "warning",
@@ -4596,34 +4596,34 @@
         "value" : "9.4 ha"
       }, {
         "metric" : "Production cost",
-        "value" : "€30.087"
+        "value" : "€30,087"
       }, {
         "metric" : "Cost per hectare",
-        "value" : "€804,46"
+        "value" : "€804.46"
       }, {
         "metric" : "Profit",
-        "value" : "€14.522"
+        "value" : "€14,522"
       }, {
         "metric" : "Cost: Seeds",
-        "value" : "€6.998"
+        "value" : "€6,998"
       }, {
         "metric" : "Cost: Fertilisers",
-        "value" : "€6.646"
+        "value" : "€6,646"
       }, {
         "metric" : "Cost: Crop protection",
-        "value" : "€2.314"
+        "value" : "€2,314"
       }, {
         "metric" : "Cost: Diesel",
-        "value" : "€2.869"
+        "value" : "€2,869"
       }, {
         "metric" : "Cost: Machinery",
-        "value" : "€3.324"
+        "value" : "€3,324"
       }, {
         "metric" : "Cost: Labour",
         "value" : "€797"
       }, {
         "metric" : "Cost: Other costs",
-        "value" : "€7.139"
+        "value" : "€7,139"
       } ],
       "orientation" : "portrait",
       "chart" : {

@@ -37,10 +37,10 @@ private fun localDate(year: Int, monthIndex: Int, day: Int, hour: Int = 0, minut
 class EconomicsTest {
     @Test
     fun euroFormattingUsesDotsForThousandsAndACommaForDecimals() {
-        assertEquals("€1.250", formatEuro(1250.0))
-        assertEquals("€12.450,50", formatEuro(12450.5))
+        assertEquals("€1,250", formatEuro(1250.0))
+        assertEquals("€12,450.50", formatEuro(12450.5))
         assertEquals("€120/ha", formatEuroPerHa(120.0))
-        assertEquals("€366,67", formatEuro(366.666, 2))
+        assertEquals("€366.67", formatEuro(366.666, 2))
         assertEquals("-€40", formatEuro(-40.0))
         assertEquals("-", formatEuro(null))
     }

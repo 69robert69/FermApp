@@ -3,8 +3,8 @@ package com.fermapp.api.domain.economics
 import com.fermapp.api.common.util.Js
 
 /**
- * The farm works in euro (money.ts). Amounts are shown as €1.250 or €12.450,50:
- * dot for thousands, comma for decimals, the euro sign in front.
+ * The farm works in euro (money.ts). Amounts are shown as €1,250 or €12,450.50:
+ * comma for thousands, dot for decimals, the euro sign in front.
  */
 object Money {
 
@@ -16,7 +16,7 @@ object Money {
 
     private val THOUSANDS = Regex("\\B(?=(\\d{3})+(?!\\d))")
 
-    private fun group(integer: String): String = integer.replace(THOUSANDS, ".")
+    private fun group(integer: String): String = integer.replace(THOUSANDS, ",")
 
     /**
      * Formats an amount in euro. Whole amounts show no decimals unless asked;
@@ -32,7 +32,7 @@ object Money {
         val decimals = digits ?: if (Math.abs(abs - Math.round(abs)) < 0.005) 0 else 2
         val parts = Js.toFixed(abs, decimals).split(".")
         val sign = if (value < 0) "-" else ""
-        val fraction = if (parts.size > 1) "," + parts[1] else ""
+        val fraction = if (parts.size > 1) "." + parts[1] else ""
         return sign + CURRENCY_SYMBOL + group(parts[0]) + fraction
     }
 

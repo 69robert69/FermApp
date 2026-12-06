@@ -32,9 +32,9 @@ class GeoAndMoneyTest {
 
     @Test
     fun `formats euro like the app`() {
-        assertThat(Money.formatEuro(1250.0)).isEqualTo("€1.250")
-        assertThat(Money.formatEuro(12450.5)).isEqualTo("€12.450,50")
-        assertThat(Money.formatEuro(-3.456, 2)).isEqualTo("-€3,46")
+        assertThat(Money.formatEuro(1250.0)).isEqualTo("€1,250")
+        assertThat(Money.formatEuro(12450.5)).isEqualTo("€12,450.50")
+        assertThat(Money.formatEuro(-3.456, 2)).isEqualTo("-€3.46")
         assertThat(Money.formatEuro(null)).isEqualTo("-")
         assertThat(Money.toEuro(497.0, "RON")).isEqualTo(100.0)
     }

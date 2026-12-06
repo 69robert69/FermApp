@@ -123,7 +123,7 @@ private fun TillageKpi(icon: androidx.compose.ui.graphics.vector.ImageVector, va
 /** A number field that keeps the typed text and reports the parsed value, empty meaning none. */
 @Composable
 private fun NumberField(label: String, value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    var text by remember { mutableStateOf(value?.let { jsNum(it).replace('.', ',') } ?: "") }
+    var text by remember { mutableStateOf(value?.let { jsNum(it) } ?: "") }
     Field(
         text,
         { next ->

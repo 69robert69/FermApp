@@ -3,8 +3,8 @@ package ro.fermapp.domain
 import kotlin.math.abs
 
 /*
- * The farm works in euro. Amounts are shown as €1.250 or €12.450,50:
- * dot for thousands, comma for decimals, the euro sign in front.
+ * The farm works in euro. Amounts are shown as €1,250 or €12,450.50:
+ * comma for thousands, dot for decimals, the euro sign in front.
  */
 
 const val CURRENCY = "EUR"
@@ -14,7 +14,7 @@ const val CURRENCY_SYMBOL = "€"
 const val RON_PER_EUR = 4.97
 
 private fun group(integer: String): String =
-    integer.reversed().chunked(3).joinToString(".").reversed()
+    integer.reversed().chunked(3).joinToString(",").reversed()
 
 /**
  * Formats an amount in euro. Whole amounts show no decimals unless asked;
@@ -29,10 +29,10 @@ fun formatEuro(value: Double?, digits: Int? = null): String {
     val integer = fixed.substringBefore('.')
     val fraction = fixed.substringAfter('.', "")
     val sign = if (negative) "-" else ""
-    return sign + CURRENCY_SYMBOL + group(integer) + (if (fraction.isNotEmpty()) ",$fraction" else "")
+    return sign + CURRENCY_SYMBOL + group(integer) + (if (fraction.isNotEmpty()) ".$fraction" else "")
 }
 
-/** €120/ha, €366,67/ha. */
+/** €120/ha, €366.67/ha. */
 fun formatEuroPerHa(value: Double?, digits: Int? = null): String =
     if (value == null || !value.isFinite()) "-" else "${formatEuro(value, digits)}/ha"
 

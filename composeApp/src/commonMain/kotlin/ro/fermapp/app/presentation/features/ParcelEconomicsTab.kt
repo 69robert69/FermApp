@@ -97,7 +97,7 @@ fun newLineId(): String = Clock.System.now().toEpochMilliseconds().toString(36) 
 /** A number field that keeps what the user types and reports the parsed value. */
 @Composable
 private fun NumField(label: String, value: Double?, onChange: (Double?) -> Unit, modifier: Modifier, disabled: Boolean = false) {
-    var text by remember { mutableStateOf(value?.let { ro.fermapp.domain.jsNum(it).replace('.', ',') } ?: "") }
+    var text by remember { mutableStateOf(value?.let { ro.fermapp.domain.jsNum(it) } ?: "") }
     Field(text, { next ->
         if (disabled) return@Field
         text = next
