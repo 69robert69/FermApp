@@ -72,7 +72,7 @@ import ro.fermapp.app.presentation.components.ha
 import ro.fermapp.app.presentation.components.isPositive
 import ro.fermapp.app.presentation.components.number
 import ro.fermapp.app.presentation.components.parseNumber
-import ro.fermapp.app.presentation.components.parseRoDate
+import ro.fermapp.app.presentation.components.parseDayMonthYear
 import ro.fermapp.app.presentation.components.shortDate
 import ro.fermapp.domain.CROP_CODES
 import ro.fermapp.domain.CostCategory
@@ -104,7 +104,7 @@ private fun SeasonsTab(parcelId: String, editable: Boolean) {
     var moisture by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
-    val validDates = (sowing.isEmpty() || parseRoDate(sowing) != null) && (harvest.isEmpty() || parseRoDate(harvest) != null)
+    val validDates = (sowing.isEmpty() || parseDayMonthYear(sowing) != null) && (harvest.isEmpty() || parseDayMonthYear(harvest) != null)
 
     QueryContent(seasons) { items ->
         if (items.isEmpty()) {
@@ -131,8 +131,8 @@ private fun SeasonsTab(parcelId: String, editable: Boolean) {
             Panel {
                 Choice(CROP_CODES.map { ChoiceOption(it, it.profile.name) }, crop, { crop = it }, "Crop")
                 Field(year, { year = it }, "Year", keyboard = KeyboardType.Number)
-                Field(sowing, { sowing = it }, "Sowing date (DD.MM.YYYY)")
-                Field(harvest, { harvest = it }, "Harvest date (DD.MM.YYYY)")
+                Field(sowing, { sowing = it }, "Sowing date (DD/MM/YYYY)")
+                Field(harvest, { harvest = it }, "Harvest date (DD/MM/YYYY)")
                 Field(yieldT, { yieldT = it }, "Yield (tonnes)", keyboard = KeyboardType.Decimal)
                 Field(moisture, { moisture = it }, "Harvest moisture (%)", keyboard = KeyboardType.Decimal)
                 Field(notes, { notes = it }, "Notes", singleLine = false)
@@ -147,8 +147,8 @@ private fun SeasonsTab(parcelId: String, editable: Boolean) {
                                 body(
                                     "crop" to crop,
                                     "year" to year.toInt(),
-                                    "sowingDate" to (if (sowing.isNotEmpty()) parseRoDate(sowing)?.toJsIsoString() else null),
-                                    "harvestDate" to (if (harvest.isNotEmpty()) parseRoDate(harvest)?.toJsIsoString() else null),
+                                    "sowingDate" to (if (sowing.isNotEmpty()) parseDayMonthYear(sowing)?.toJsIsoString() else null),
+                                    "harvestDate" to (if (harvest.isNotEmpty()) parseDayMonthYear(harvest)?.toJsIsoString() else null),
                                     "yieldT" to (if (yieldT.isNotEmpty()) parseNumber(yieldT) else null),
                                     "harvestMoisture" to (if (moisture.isNotEmpty()) parseNumber(moisture) else null),
                                     "notes" to notes.trim().ifEmpty { null },

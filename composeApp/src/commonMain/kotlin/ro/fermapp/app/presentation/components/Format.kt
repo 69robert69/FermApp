@@ -75,17 +75,18 @@ fun fullDate(iso: String): String {
     return "${t.day} ${MONTHS_LONG[t.month.ordinal]} ${t.year}"
 }
 
-/** Accepts a date in DD.MM.YYYY format and returns null if it is not valid. */
-fun parseRoDate(value: String): Instant? {
-    val match = Regex("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})$").find(value.trim()) ?: return null
+/** Accepts a date as DD/MM/YYYY (or with dots or dashes) and returns null if it is not valid. */
+fun parseDayMonthYear(value: String): Instant? {
+    val match = Regex("^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})$").find(value.trim()) ?: return null
     val (d, m, y) = match.destructured
     val date = runCatching { LocalDate(y.toInt(), m.toInt(), d.toInt()) }.getOrNull() ?: return null
     return LocalDateTime(date.year, date.month, date.day, 12, 0).toInstant(localZone)
 }
 
-fun toRoDate(instant: Instant): String {
+/** "12/06/2026", the British day-first format. */
+fun toDayMonthYear(instant: Instant): String {
     val t = instant.toLocalDateTime(localZone)
-    return "${t.day.toString().padStart(2, '0')}.${(t.month.ordinal + 1).toString().padStart(2, '0')}.${t.year}"
+    return "${t.day.toString().padStart(2, '0')}/${(t.month.ordinal + 1).toString().padStart(2, '0')}/${t.year}"
 }
 
 /** Today's local date as YYYY-MM-DD. */

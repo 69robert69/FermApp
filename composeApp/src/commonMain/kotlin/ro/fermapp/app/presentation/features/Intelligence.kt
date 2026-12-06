@@ -104,7 +104,7 @@ import ro.fermapp.app.presentation.components.hoursMinutes
 import ro.fermapp.app.presentation.components.liveProgress
 import ro.fermapp.app.presentation.components.number
 import ro.fermapp.app.presentation.components.shortDate
-import ro.fermapp.app.presentation.components.toRoDate
+import ro.fermapp.app.presentation.components.toDayMonthYear
 import ro.fermapp.domain.ActionPriority
 import ro.fermapp.domain.CropCode
 import ro.fermapp.domain.HealthColor
@@ -152,7 +152,7 @@ val IMPLEMENT_COLOR: Map<String, Color> = mapOf(
     "HARVESTING" to hexColor("#E2B23D"),
 )
 
-private fun dateText(value: String?) = value?.let { toRoDate(parseJsDate(it)) } ?: "Not filled in"
+private fun dateText(value: String?) = value?.let { toDayMonthYear(parseJsDate(it)) } ?: "Not filled in"
 
 @Composable
 fun CircularProgress(percent: Double, size: Dp = 96.dp, color: Color = FarmColors.water, icon: ImageVector? = null) {

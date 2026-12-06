@@ -110,9 +110,9 @@ import ro.fermapp.app.presentation.components.PRIORITIES
 import ro.fermapp.app.presentation.components.WORK_TYPES
 import ro.fermapp.app.presentation.components.localZone
 import ro.fermapp.app.presentation.components.number
-import ro.fermapp.app.presentation.components.parseRoDate
+import ro.fermapp.app.presentation.components.parseDayMonthYear
 import ro.fermapp.app.presentation.components.shortDate
-import ro.fermapp.app.presentation.components.toRoDate
+import ro.fermapp.app.presentation.components.toDayMonthYear
 import ro.fermapp.domain.HealthClass
 import ro.fermapp.domain.IMPLEMENT_CATALOG
 import ro.fermapp.domain.ImplementEntry
@@ -211,14 +211,14 @@ private fun Note(text: String, color: androidx.compose.ui.graphics.Color? = null
 
 private fun inDays(days: Int): Instant = Clock.System.now() + days.days
 
-/** Quick date chips plus a typed date, kept as DD.MM.YYYY like the rest of the app. */
+/** Quick date chips plus a typed date, kept as DD/MM/YYYY like the rest of the app. */
 @Composable
-private fun DuePicker(value: String, onChange: (String) -> Unit, label: String = "Date (DD.MM.YYYY)") {
-    val presets = listOf("Today" to 0, "Tomorrow" to 1, "In 3 days" to 3, "Next week" to 7).map { (name, days) -> ChoiceOption(toRoDate(inDays(days)), name) }
+private fun DuePicker(value: String, onChange: (String) -> Unit, label: String = "Date (DD/MM/YYYY)") {
+    val presets = listOf("Today" to 0, "Tomorrow" to 1, "In 3 days" to 3, "Next week" to 7).map { (name, days) -> ChoiceOption(toDayMonthYear(inDays(days)), name) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Choice(presets, presets.firstOrNull { it.value == value }?.value, onChange)
         Field(value, onChange, label)
-        if (value.isNotEmpty() && parseRoDate(value) == null) Note("Use the DD.MM.YYYY format.", FarmColors.rust)
+        if (value.isNotEmpty() && parseDayMonthYear(value) == null) Note("Use the DD/MM/YYYY format.", FarmColors.rust)
     }
 }
 
@@ -415,7 +415,7 @@ private fun TasksSheet(s: SheetScope) {
     val userId = auth.session?.user?.id
     val tasks = rememberTasks().data
     var type by remember { mutableStateOf<String?>(null) }
-    var due by remember { mutableStateOf(toRoDate(inDays(1))) }
+    var due by remember { mutableStateOf(toDayMonthYear(inDays(1))) }
     val actions = rememberActions()
     val keys = arrayOf("tasks", "dashboard", "map-overview", intelligenceKey(s.parcel.id))
     fun mayMove(task: Task) = role != ro.fermapp.app.data.Role.OPERATOR || task.assignee?.id == userId
@@ -474,14 +474,14 @@ private fun TasksSheet(s: SheetScope) {
                 Txt("Add a task", TextVariant.Subtitle)
                 Choice(taskTypeOptions, type, { type = it })
                 CompatibilityNotice(checkTaskCompatibility(s.parcel.tillageSystem, type))
-                DuePicker(due, { due = it }, "Deadline (DD.MM.YYYY)")
+                DuePicker(due, { due = it }, "Deadline (DD/MM/YYYY)")
                 Button(
                     onClick = {
                         actions.run(*keys, onSuccess = { type = null; toast("Task added.") }) {
-                            Api.post("/tasks", body("type" to type, "priority" to "MEDIUM", "dueDate" to parseRoDate(due)?.toString(), "parcelId" to s.parcel.id))
+                            Api.post("/tasks", body("type" to type, "priority" to "MEDIUM", "dueDate" to parseDayMonthYear(due)?.toString(), "parcelId" to s.parcel.id))
                         }
                     },
-                    enabled = type != null && parseRoDate(due) != null,
+                    enabled = type != null && parseDayMonthYear(due) != null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Add task") }
             }
@@ -692,7 +692,7 @@ private fun PlanSheet(s: SheetScope) {
     val team = rememberTeam().data.orEmpty()
     var type by remember { mutableStateOf(s.params["type"]) }
     var title by remember { mutableStateOf(s.params["title"] ?: "") }
-    var due by remember { mutableStateOf(toRoDate(inDays(1))) }
+    var due by remember { mutableStateOf(toDayMonthYear(inDays(1))) }
     var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
     var assigneeId by remember { mutableStateOf<String?>(null) }
     val actions = rememberActions()
@@ -710,12 +710,12 @@ private fun PlanSheet(s: SheetScope) {
                         "/tasks",
                         body(
                             "type" to type, "title" to title.trim().ifEmpty { null }, "priority" to priority.name,
-                            "dueDate" to parseRoDate(due)?.toString(), "parcelId" to s.parcel.id, "assigneeId" to assigneeId,
+                            "dueDate" to parseDayMonthYear(due)?.toString(), "parcelId" to s.parcel.id, "assigneeId" to assigneeId,
                         ),
                     )
                 }
             },
-            enabled = type != null && parseRoDate(due) != null,
+            enabled = type != null && parseDayMonthYear(due) != null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Schedule") }
     }

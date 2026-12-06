@@ -59,9 +59,9 @@ import ro.fermapp.app.presentation.components.Section
 import ro.fermapp.app.presentation.components.TASK_TYPES
 import ro.fermapp.app.presentation.components.TextVariant
 import ro.fermapp.app.presentation.components.Txt
-import ro.fermapp.app.presentation.components.parseRoDate
+import ro.fermapp.app.presentation.components.parseDayMonthYear
 import ro.fermapp.app.presentation.components.shortDate
-import ro.fermapp.app.presentation.components.toRoDate
+import ro.fermapp.app.presentation.components.toDayMonthYear
 import ro.fermapp.domain.checkTaskCompatibility
 import ro.fermapp.domain.parseJsDate
 import ro.fermapp.domain.toJsIsoString
@@ -117,7 +117,7 @@ fun TasksScreen(navigator: Navigator, preselectedParcelId: String? = null) {
     var filter by remember { mutableStateOf(TaskView.TODO) }
     var type by remember { mutableStateOf<String?>(null) }
     var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
-    var due by remember { mutableStateOf(toRoDate(Clock.System.now() + 1.days)) }
+    var due by remember { mutableStateOf(toDayMonthYear(Clock.System.now() + 1.days)) }
     var parcelId by remember { mutableStateOf(preselectedParcelId) }
     var assigneeId by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -155,7 +155,7 @@ fun TasksScreen(navigator: Navigator, preselectedParcelId: String? = null) {
                 Panel {
                     Choice(TASK_TYPES.map { (value, label) -> ChoiceOption(value, label) }, type, { type = it }, "Task")
                     Choice(TaskPriority.entries.map { ChoiceOption(it, PRIORITIES.getValue(it.name)) }, priority, { priority = it }, "Priority")
-                    Field(due, { due = it }, "Deadline (DD.MM.YYYY)")
+                    Field(due, { due = it }, "Deadline (DD/MM/YYYY)")
                     ParcelPicker(parcelId, { parcelId = it })
                     CompatibilityNotice(checkTaskCompatibility(taskParcel?.tillageSystem, type))
                     Choice(team.data.orEmpty().map { ChoiceOption(it.userId, it.fullName) }, assigneeId, { assigneeId = it }, "Assignee")
@@ -175,7 +175,7 @@ fun TasksScreen(navigator: Navigator, preselectedParcelId: String? = null) {
                                         body(
                                             "type" to type,
                                             "priority" to priority,
-                                            "dueDate" to parseRoDate(due)?.toJsIsoString(),
+                                            "dueDate" to parseDayMonthYear(due)?.toJsIsoString(),
                                             "parcelId" to parcelId,
                                             "assigneeId" to assigneeId,
                                         ),
@@ -185,7 +185,7 @@ fun TasksScreen(navigator: Navigator, preselectedParcelId: String? = null) {
                                 }
                             }
                         },
-                        enabled = type != null && parseRoDate(due) != null && !saving,
+                        enabled = type != null && parseDayMonthYear(due) != null && !saving,
                     ) { Text("Save task") }
                 }
             }
