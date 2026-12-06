@@ -122,9 +122,9 @@ compose.desktop {
     }
 }
 
-// Every build of the Android app and of the Windows installer is also copied to the `Aplicatie`
+// Every build of the Android app and of the Windows installer is also copied to the `Download`
 // folder at the root of the project, under a plain name, so it is found without searching `build`.
-val delivery = rootProject.layout.projectDirectory.dir("Aplicatie")
+val delivery = rootProject.layout.projectDirectory.dir("Download")
 val copyApk by tasks.registering(Copy::class) {
     from(layout.buildDirectory.dir("outputs/apk/debug")) { include("*.apk") }
     into(delivery)

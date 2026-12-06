@@ -24,7 +24,7 @@ address does not change, so the APK is built once and works on any phone, on any
    It answers `{"status":"ok"}`.
 4. Put the address in the project's `gradle.properties`:
    `fermapp.apiUrl=https://<service>.onrender.com`, then build:
-   `./gradlew :composeApp:assembleDebug` (the APK lands in `Aplicatie/FermApp.apk`) and, for
+   `./gradlew :composeApp:assembleDebug` (the APK lands in `Download/FermApp.apk`) and, for
    Windows, `./gradlew :composeApp:packageMsi`.
 
 Each push to the default branch deploys the server again.

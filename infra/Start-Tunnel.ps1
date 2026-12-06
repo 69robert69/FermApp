@@ -110,8 +110,8 @@ try {
         & (Join-Path $root 'gradlew.bat') $task "-Pfermapp.apiUrl=$publicUrl"
         if ($LASTEXITCODE -ne 0) { throw 'The Gradle build failed.' }
         Write-Host ''
-        Write-Host "APK: $root\Aplicatie\FermApp.apk"
-        Start-Process explorer.exe -ArgumentList "/select,`"$root\Aplicatie\FermApp.apk`""
+        Write-Host "APK: $root\Download\FermApp.apk"
+        Start-Process explorer.exe -ArgumentList "/select,`"$root\Download\FermApp.apk`""
         if ($task -eq ':composeApp:installDebug') {
             Write-Host 'Installed on the connected phone.'
         } else {

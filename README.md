@@ -2,14 +2,14 @@
 
 Farm management platform: parcels on a map, crop rotation, real-time field work and irrigation, weather, soil, satellite imagery, costs, reports, an on-phone agronomy copilot and an AI assistant.
 
-## Descarcă aplicația
+## Download the app
 
-| | Fișier | Cont demo |
+| | File | Demo account |
 |---|---|---|
-| 📱 Android | **[Aplicatie/FermApp.apk](Aplicatie/FermApp.apk)** | `demo@fermapp.local` / `FermApp-demo-2026` |
-| 💻 Windows | `Aplicatie/FermApp-Windows.msi` (după `gradlew packageMsi`) sau `Start-FermApp-Desktop.bat` | la fel |
+| 📱 Android | **[Download/FermApp.apk](Download/FermApp.apk)** | `demo@fermapp.local` / `FermApp-demo-2026` |
+| 💻 Windows | `Download/FermApp-Windows.msi` (after `gradlew packageMsi`) or `Start-FermApp-Desktop.bat` | the same |
 
-Pașii de instalare sunt în [Aplicatie/CITESTE-MA.txt](Aplicatie/CITESTE-MA.txt). Fiecare build copiază automat aici APK-ul și installer-ul Windows.
+The app connects to the online server at `https://fermapp-api.onrender.com`, so nothing else needs to be installed. The installation steps are in [Download/INSTALL.txt](Download/INSTALL.txt). Every build copies the APK and the Windows installer to this folder.
 
 | Module | Role |
 |---|---|
@@ -32,8 +32,10 @@ Pașii de instalare sunt în [Aplicatie/CITESTE-MA.txt](Aplicatie/CITESTE-MA.txt
 ## Quick start on Windows
 
 1. Install Java 21 ([Adoptium](https://adoptium.net)).
-2. Double-click `Start-FermApp.bat` and leave the server window open. It starts a local PostgreSQL database and the API with the demo farm, and shows the address phones on your network use.
-3. Build and install the app (next section), then sign in with `demo@fermapp.local` and the password `FermApp-demo-2026`.
+2. Double-click `Start-FermApp-Desktop.bat` for the Windows app, or install `Download/FermApp.apk` on a phone. Both use the online server.
+3. Sign in with `demo@fermapp.local` and the password `FermApp-demo-2026`.
+
+To work on the server itself, double-click `Start-FermApp.bat`: it starts a local PostgreSQL database and the API with the demo farm, and shows the address phones on your network use. Build the app with `-Pfermapp.apiUrl=http://<that address>` to use it.
 
 ## Mobile app
 
@@ -41,7 +43,7 @@ You need JDK 21 and the Android SDK (`local.properties` points to it).
 
 ```bash
 ./gradlew :shared:jvmTest            # domain tests
-./gradlew :composeApp:assembleDebug  # Aplicatie/FermApp.apk
+./gradlew :composeApp:assembleDebug  # Download/FermApp.apk
 ./gradlew :composeApp:installDebug   # installs on a connected phone or emulator
 ```
 
@@ -53,15 +55,15 @@ The API address and the optional keys are build properties:
 
 | Property | Environment variable | Default |
 |---|---|---|
-| `fermapp.apiUrl` | `FERMAPP_API_URL` | `http://10.0.2.2:4000` (the computer, seen from the Android emulator) |
+| `fermapp.apiUrl` | `FERMAPP_API_URL` | `https://fermapp-api.onrender.com`, the online server (set in `gradle.properties`) |
 | `fermapp.mapsKey` | `GOOGLE_MAPS_API_KEY` | none: the Android map stays empty |
 | `fermapp.desktopMapsKey` | `GOOGLE_MAPS_DESKTOP_KEY` | none: the Windows map shows Esri imagery |
 | `fermapp.geminiKey` | `GEMINI_API_KEY` | none: the copilot answers from the phone's own computation |
 | `fermapp.geminiModel` | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 
-### Phone on another network
+### Local server for a phone on another network
 
-Double-click `Start-FermApp-Online.bat`. It starts the server if it is not running, opens a temporary Cloudflare tunnel (`https://….trycloudflare.com`, cloudflared is downloaded into `build/tools` when missing) and builds the APK with that address. When a phone is connected over USB, it installs it too. The address changes at every start, so rebuild and reinstall the APK each time. Keep the window open while the app is used.
+The online server already works on any network. To expose a server running on this computer instead, double-click `Start-FermApp-Online.bat`. It starts the server if it is not running, opens a temporary Cloudflare tunnel (`https://….trycloudflare.com`, cloudflared is downloaded into `build/tools` when missing) and builds the APK with that address. When a phone is connected over USB, it installs it too. The address changes at every start, so rebuild and reinstall the APK each time. Keep the window open while the app is used.
 
 Keep keys in `~/.gradle/gradle.properties`, not in the project's `gradle.properties`, which is committed.
 
@@ -69,16 +71,15 @@ Keep keys in `~/.gradle/gradle.properties`, not in the project's `gradle.propert
 
 The same Compose UI and shared domain code run as a desktop app on Windows (it also runs on macOS and Linux, where the Gradle command works the same way). It needs only JDK 21; no Android SDK.
 
-1. Start the server: double-click `Start-FermApp.bat`.
-2. Double-click `Start-FermApp-Desktop.bat`, or run:
+1. Double-click `Start-FermApp-Desktop.bat`, or run:
 
 ```bash
 ./gradlew :composeApp:run
 ```
 
-3. Sign in with `demo@fermapp.local` and `FermApp-demo-2026`.
+2. Sign in with `demo@fermapp.local` and `FermApp-demo-2026`.
 
-To try it against another server, pass `-Pfermapp.apiUrl=https://…` (default `http://localhost:4000`). The copilot uses Gemini when `GEMINI_API_KEY` is set in the environment; the key is never written into an installer.
+It uses the online server. To try it against another server, pass `-Pfermapp.apiUrl=https://…`, for example `http://localhost:4000` with `Start-FermApp.bat` running. The copilot uses Gemini when `GEMINI_API_KEY` is set in the environment; the key is never written into an installer.
 
 ### Windows installer
 

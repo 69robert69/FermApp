@@ -9,7 +9,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem Starts the FermApp Windows app against the local server (start Start-FermApp.bat first).
+rem Starts the FermApp Windows app. It uses the online server (fermapp.apiUrl in gradle.properties).
 rem The first start downloads the Gradle dependencies and takes a few minutes.
 echo Starting FermApp for Windows...
 call gradlew.bat :composeApp:run --console=plain -q
