@@ -11,6 +11,47 @@ Farm management platform: parcels on a map, crop rotation, real-time field work 
 
 The app connects to the online server at `https://fermapp-api.onrender.com`, so nothing else needs to be installed. The installation steps are in [Download/INSTALL.txt](Download/INSTALL.txt). Every build copies the APK and the Windows installer to this folder.
 
+## For the judges
+
+FermApp is one Kotlin Multiplatform app that runs on **Android** and on the **desktop** (Windows, and also macOS and Linux through the JVM), with a Kotlin server behind it. The 300-word essay is in [ESSAY.md](ESSAY.md).
+
+### Run it
+
+| Platform | Fastest way | From source |
+|---|---|---|
+| Android 8.0+ | Install [Download/FermApp.apk](Download/FermApp.apk) on a phone (allow installs from unknown sources) | JDK 21 and the Android SDK, then `./gradlew :composeApp:installDebug` with a phone connected over USB |
+| Windows | `Download/FermApp-Windows.msi` when it is there, or double-click `Start-FermApp-Desktop.bat` | JDK 21, then `./gradlew :composeApp:run` (on Windows: `gradlew.bat :composeApp:run`) |
+| macOS, Linux | | JDK 21, then `./gradlew :composeApp:run` |
+
+Sign in with **`demo@fermapp.local`** and **`FermApp-demo-2026`**. The demo farm has parcels, crop history, machines and a task, so every screen has data.
+
+The server runs on a free plan that sleeps after 15 idle minutes: the first sign-in after a pause can take about a minute.
+
+### Try these
+
+1. **Home**: the farm at a glance, with cultivated and free area, weather alerts, work in progress and crops of the year.
+2. **Map**: the parcels on satellite imagery. Tap a parcel for its summary; **long-press** it to open the action wheel, then start field work (for example *Sowing*), schedule it or start irrigation.
+3. **Work**: the field work just started, with live progress and the finish time worked out from the machine's width, speed and efficiency.
+4. **A parcel's sheet** (*Open parcel* on the map): crops and rotation advice, economic analysis (cost per hectare and profit), tillage systems, soil, weather and work windows, water and satellite.
+5. **More > AI assistant > Copilot**: ask *"What should I sow on North 3 next year?"*, *"When should I harvest?"* or *"What is the expected farm profit this season?"*. The copilot works out the answer on the device, from the farm's data, and can add the tasks it suggests to **To Do**.
+6. **More > Financial dashboard**, **Calendar**, **Irrigation** and **Reports** (PDF and Excel export).
+
+### Kotlin Multiplatform
+
+| Code | Kotlin lines | Runs on |
+|---|---|---|
+| `shared/src/commonMain`: agronomic rules, economics, rotation, work maths, the copilot engine | 9,751 | Android, desktop |
+| `composeApp/src/commonMain`: every screen (Compose Multiplatform), navigation, data layer, offline store, live updates | 15,888 | Android, desktop |
+| `composeApp/src/androidMain`: Google Maps, Keystore, file picker, location | 356 | Android |
+| `composeApp/src/desktopMain`: satellite tile map drawn in Compose, DPAPI storage, window | 916 | Desktop |
+
+**95.3% of the app's code is shared** between the platforms; only maps, secure storage and files are written per platform, behind `expect`/`actual` declarations. The domain rules are covered by 138 tests in `shared/src/commonTest` (`./gradlew :shared:jvmTest`). The server in [apps/api](apps/api) is also Kotlin (Spring Boot).
+
+### Notes
+
+- The Android map uses Google Maps. The APK in `Download` includes a key; a build from source needs your own key in `fermapp.mapsKey` (see [Mobile app](#mobile-app)), otherwise the Android map stays empty. The desktop map needs no key.
+- The copilot also works without any key. With `fermapp.geminiKey`, it uses Gemini only to word its answers.
+
 | Module | Role |
 |---|---|
 | [composeApp](composeApp) | The app in Kotlin, Compose Multiplatform for Android and Windows (JVM desktop) |
@@ -151,3 +192,6 @@ The OpenAPI document is served live at `/api/docs.json`.
 5. [Deployment and scaling for 1,000+ farms](docs/05-deployment-scaling.md)
 6. [Permanent online server (Render and Neon)](docs/06-online-server.md)
 7. [PostgreSQL schema](docs/schema.sql), [Flyway migrations](apps/api/src/main/resources/db/migration) and [JPA entities](apps/api/src/main/kotlin/com/fermapp/api/persistence/entity)
+## License
+
+FermApp is released under the [MIT License](LICENSE). The bundled fonts (Inter, Inter Tight, Lora, Nunito Sans) are under the SIL Open Font License; their licenses are in [composeApp/licenses](composeApp/licenses).
