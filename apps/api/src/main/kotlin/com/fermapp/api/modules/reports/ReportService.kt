@@ -14,7 +14,12 @@ import com.fermapp.api.domain.report.ReportBuilders.ReportParcel
 import com.fermapp.api.domain.report.ReportBuilders.ReportRun
 import com.fermapp.api.domain.report.ReportBuilders.ReportSeason
 import com.fermapp.api.domain.report.ReportTable
+import com.fermapp.api.domain.economics.Money
+import com.fermapp.api.domain.report.ReportTable.Chart
 import com.fermapp.api.domain.report.ReportTable.Column
+import com.fermapp.api.domain.report.ReportTable.Point
+import com.fermapp.api.domain.report.ReportTable.Section
+import com.fermapp.api.domain.report.ReportTable.SummaryItem
 import com.fermapp.api.domain.rotation.Rotation
 import com.fermapp.api.domain.rotation.Rotation.CropHistoryEntry
 import com.fermapp.api.domain.sumOfDoubles
@@ -79,7 +84,19 @@ class ReportService(
                 Column.text("machine", "Machine", 1.4), Column.text("operator", "Operator", 1.4),
                 Column.number("area", "Done (ha)", 1.0), Column.text("status", "Status", 1.1),
             ),
-            rows, row("area", sum(rows, "area")), null, null, null,
+            rows, row("area", sum(rows, "area")), null,
+            Chart("Area done by operation", null, null, sumBy(rows, "work", "area"), null, "ha"),
+            listOf(
+                SummaryItem("Operations", count(rows.size)),
+                SummaryItem("Area done", num(sum(rows, "area")) + " ha"),
+                SummaryItem("Completed", count(rows.count { it["status"] == "Completed" })),
+                SummaryItem("In progress", count(rows.count { it["status"] == "Running" || it["status"] == "Paused" })),
+            ),
+            listOfNotNull(
+                ReportBuilders.chartSection("Area done by parcel", sumBy(rows, "parcel", "area"), unit = "ha"),
+                ReportBuilders.chartSection("Area done by operator", sumBy(rows, "operator", "area"), unit = "ha"),
+                ReportBuilders.chartSection("Operations by machine", sumBy(rows.filter { it["machine"] != "" }, "machine", null)),
+            ),
         )
     }
 
@@ -107,7 +124,17 @@ class ReportService(
                 Column.text("machine", "Machine", 2.0), Column.number("sessions", "Operations", 1.0),
                 Column.number("area", "Area (ha)", 1.0), Column.number("fuel", "Diesel (l)", 1.0), Column.number("perHa", "l/ha", 1.0),
             ),
-            rows, row("sessions", sum(rows, "sessions"), "area", sum(rows, "area"), "fuel", sum(rows, "fuel")), null, null, null,
+            rows, row("sessions", sum(rows, "sessions"), "area", sum(rows, "area"), "fuel", sum(rows, "fuel")), null,
+            Chart("Diesel by machine", "machine", "fuel", null, null, "l"),
+            listOf(
+                SummaryItem("Diesel", num(sum(rows, "fuel"), 0) + " l"),
+                SummaryItem("Area worked", num(sum(rows, "area")) + " ha"),
+                SummaryItem("Average", if (sum(rows, "area") > 0) num(sum(rows, "fuel") / sum(rows, "area")) + " l/ha" else "-"),
+                SummaryItem("Machines", count(rows.size)),
+            ),
+            listOfNotNull(
+                ReportBuilders.chartSection("Diesel per hectare by machine", sumBy(rows, "machine", "perHa"), unit = "l/ha"),
+            ),
         )
     }
 
@@ -146,7 +173,25 @@ class ReportService(
         totals["perHa"] = summary.costPerHa
         summary.expectedProfit?.let { totals["estimated"] = it }
         summary.actualProfit?.let { totals["actual"] = it }
-        return ReportTable("Costs and profit", "Year " + range.year + ", in euro", columns, rows, totals, null, null, null)
+        val categories = EconomicCategory.entries.filter { (summary.byCategory[it] ?: 0.0) > 0 }
+        val largest = categories.maxByOrNull { summary.byCategory.getValue(it) }
+        return ReportTable(
+            "Costs and profit", "Year " + range.year + ", in euro", columns, rows, totals, "landscape",
+            Chart("Production cost by category", null, null, categories.map { Point(Economics.LABELS.getValue(it), summary.byCategory.getValue(it)) }, true, null),
+            listOf(
+                SummaryItem("Production cost", Money.formatEuro(summary.cost, 0)),
+                SummaryItem("Cost per hectare", Money.formatEuro(summary.costPerHa, 0)),
+                SummaryItem("Largest cost", largest?.let { Economics.LABELS[it] } ?: "-"),
+                SummaryItem("Profit", Money.formatEuro(summary.actualProfit ?: summary.expectedProfit, 0)),
+            ),
+            listOfNotNull(
+                ReportBuilders.chartSection("Cost per hectare by parcel", ReportBuilders.groupPoints(summary.byParcel) { it.costPerHa }, money = true),
+                ReportBuilders.chartSection("Cost per hectare by crop", ReportBuilders.groupPoints(summary.byCrop) { it.costPerHa }, money = true),
+                ReportBuilders.groupTableSection("By crop", "Crop", summary.byCrop),
+                ReportBuilders.groupTableSection("By tillage technology", "Technology", summary.byTillage),
+                Section("Findings", notes = ReportBuilders.economicFindings(summary)),
+            ),
+        )
     }
 
     private fun yieldReport(farmId: UUID, range: Range): ReportTable {
@@ -168,7 +213,26 @@ class ReportService(
                 Column.text("harvest", "Harvest", 1.1), Column.number("yield", "Yield (t)", 1.0), Column.number("perHa", "t/ha", 0.8),
                 Column.number("moisture", "Moisture (%)", 1.0),
             ),
-            rows, row("area", sum(rows, "area"), "yield", sum(rows, "yield")), null, null, null,
+            rows, row("area", sum(rows, "area"), "yield", sum(rows, "yield")), null,
+            Chart("Yield per hectare by parcel", "parcel", "perHa", null, null, "t/ha"),
+            run {
+                val harvested = rows.filter { it["yield"] != null }
+                val harvestedArea = sum(harvested, "area")
+                listOf(
+                    SummaryItem("Harvested", num(sum(rows, "yield"), 0) + " t"),
+                    SummaryItem("Harvested area", num(harvestedArea) + " ha"),
+                    SummaryItem("Average yield", if (harvestedArea > 0) num(sum(rows, "yield") / harvestedArea, 2) + " t/ha" else "-"),
+                    SummaryItem("Parcels harvested", "${harvested.size} of ${rows.size}"),
+                )
+            },
+            listOfNotNull(
+                ReportBuilders.chartSection("Yield by crop", sumBy(rows, "crop", "yield"), unit = "t"),
+                Section(
+                    "Findings",
+                    notes = rows.filter { it["yield"] == null }.map { it["parcel"] }.takeIf { it.isNotEmpty() }
+                        ?.let { listOf("No yield recorded yet for: ${it.joinToString(", ")}.") },
+                ).takeIf { it.notes != null },
+            ),
         )
     }
 
@@ -195,7 +259,23 @@ class ReportService(
                 Column.number("score", "Score", 0.5), Column.text("verdict", "Verdict", 0.9),
                 Column.text("explanation", "Explanation", 3.0),
             ),
-            rows, null, null, null, null,
+            rows, null, null,
+            Chart("Rotation score by parcel", "parcel", "score", null, null, null),
+            listOf(
+                SummaryItem("Parcels evaluated", count(rows.size)),
+                SummaryItem("Recommended", count(rows.count { it["verdict"] == "Recommended" })),
+                SummaryItem("Acceptable", count(rows.count { it["verdict"] == "Acceptable" })),
+                SummaryItem("Not recommended", count(rows.count { it["verdict"] == "Not recommended" })),
+            ),
+            listOfNotNull(
+                ReportBuilders.chartSection("Parcels by verdict", sumBy(rows, "verdict", null)),
+                Section(
+                    "Findings",
+                    notes = rows.filter { it["verdict"] == "Not recommended" }
+                        .map { "${it["parcel"]}: ${it["crop"]} after ${it["previous"].toString().ifEmpty { "no recorded crop" }} is not recommended. ${it["explanation"]}" }
+                        .ifEmpty { null },
+                ).takeIf { it.notes != null },
+            ),
         )
     }
 
@@ -219,7 +299,18 @@ class ReportService(
                 Column.number("route", "Route (m)", 0.9), Column.number("hours", "Hours", 0.7), Column.number("dose", "Dose (mm)", 0.8),
                 Column.number("percent", "Done (%)", 0.9), Column.text("status", "Status", 1.1),
             ),
-            rows, row("hours", sum(rows, "hours")), null, null, null,
+            rows, row("hours", sum(rows, "hours")), null,
+            Chart("Irrigation hours by parcel", null, null, sumBy(rows, "parcel", "hours"), null, "h"),
+            listOf(
+                SummaryItem("Runs", count(rows.size)),
+                SummaryItem("Hours", num(sum(rows, "hours")) + " h"),
+                SummaryItem("Average dose", if (rows.isNotEmpty()) num(sum(rows, "dose") / rows.size) + " mm" else "-"),
+                SummaryItem("Completed", count(rows.count { it["status"] == "Completed" })),
+            ),
+            listOfNotNull(
+                ReportBuilders.chartSection("Runs by system", sumBy(rows, "system", null)),
+                ReportBuilders.chartSection("Water applied by parcel", sumBy(rows, "parcel", "dose"), unit = "mm"),
+            ),
         )
     }
 
@@ -329,5 +420,16 @@ class ReportService(
         }
 
         private fun periodOf(range: Range): String = day(range.from) + " - " + day(range.to)
+
+        /** Chart points: the [valueKey] column summed per value of [labelKey]; null values count as 1, for counts. */
+        private fun sumBy(rows: List<Map<String, Any?>>, labelKey: String, valueKey: String?): List<Point> =
+            rows.groupBy { it[labelKey]?.toString()?.ifEmpty { null } ?: "-" }
+                .map { (label, items) ->
+                    Point(label, round(items.sumOfDoubles { item -> valueKey?.let { (item[it] as? Number)?.toDouble() ?: 0.0 } ?: 1.0 }))
+                }
+
+        private fun count(value: Int): String = value.toString()
+
+        private fun num(value: Double, digits: Int = 1): String = Js.num(Js.round(value, digits))
     }
 }

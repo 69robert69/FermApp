@@ -4,7 +4,10 @@ import com.fermapp.api.common.util.Js
 import com.fermapp.api.domain.economics.Money
 import com.fermapp.api.domain.report.ReportBuilders
 import com.fermapp.api.domain.report.ReportTable
+import com.fermapp.api.domain.report.ReportTable.Chart
 import com.fermapp.api.domain.report.ReportTable.Column
+import com.fermapp.api.domain.report.ReportTable.Point
+import com.fermapp.api.domain.report.ReportTable.Section
 import com.fermapp.api.domain.sumOfDoubles
 import java.awt.Color
 import java.io.ByteArrayOutputStream
@@ -110,6 +113,53 @@ class ReportRenderer {
                         sheet.setColumnWidth(i, Math.round(width * 256).toInt())
                     }
                     sheet.createFreezePane(0, 4 + summary.size)
+
+                    // The sections go on a second sheet, one block under another.
+                    val sections = report.sections.orEmpty()
+                    if (sections.isNotEmpty()) {
+                        val details = workbook.createSheet("Details")
+                        var r = 0
+                        var widest = 2
+                        for (section in sections) {
+                            val titleCellOf = details.createRow(r++).createCell(0)
+                            titleCellOf.setCellValue(section.title)
+                            titleCellOf.cellStyle = titleStyle
+                            val rows = section.rows.orEmpty()
+                            val columns = section.columns
+                            val chart = section.chart
+                            if (!columns.isNullOrEmpty() && rows.isNotEmpty()) {
+                                widest = max(widest, columns.size)
+                                val head = details.createRow(r++)
+                                columns.forEachIndexed { i, column ->
+                                    val cell = head.createCell(i)
+                                    cell.setCellValue(column.label)
+                                    cell.cellStyle = headerStyle
+                                }
+                                for (values in rows) {
+                                    val row = details.createRow(r++)
+                                    columns.forEachIndexed { i, column ->
+                                        writeCell(row.createCell(i), values[column.key], if (column.isMoney()) moneyStyle else null)
+                                    }
+                                }
+                            } else if (chart != null) {
+                                // A chart without a table is written as its label and value pairs.
+                                for (point in ReportBuilders.chartPoints(chart, rows, 50)) {
+                                    val row = details.createRow(r++)
+                                    row.createCell(0).setCellValue(point.label)
+                                    val cell = row.createCell(1)
+                                    cell.setCellValue(point.value)
+                                    if (chart.money == true) cell.cellStyle = moneyStyle
+                                    if (chart.unit != null) row.createCell(2).setCellValue(chart.unit)
+                                }
+                            }
+                            for (note in section.notes.orEmpty()) {
+                                details.createRow(r++).createCell(0).setCellValue("• $note")
+                            }
+                            r++
+                        }
+                        details.setColumnWidth(0, 28 * 256)
+                        for (i in 1 until widest) details.setColumnWidth(i, 16 * 256)
+                    }
                     workbook.write(out)
                     return out.toByteArray()
                 }
@@ -373,48 +423,90 @@ class ReportRenderer {
             doc.y = top + 52
         }
 
-        val points = ReportBuilders.reportChartPoints(report, 12)
-        val chart = report.chart
-        if (chart != null && points.isNotEmpty()) {
-            doc.y += doc.text(bold, 10f, hex("#22261d"), left, doc.y, tableWidth, chart.title, "left")
-            doc.moveDown(0.3f)
-            val maxValue = points.maxOf { abs(it.value) }
-            val labelWidth = min(160f, tableWidth * 0.3f)
-            val valueWidth = 80f
-            val barSpace = tableWidth - labelWidth - valueWidth - 12
-            for (point in points) {
-                val top = doc.y
-                val barWidth = if (maxValue > 0) (abs(point.value) / maxValue * barSpace).toFloat() else 0f
-                doc.textNoWrap(regular, 8f, hex("#22261d"), left, top + 1, labelWidth - 6, point.label, "left", true)
-                doc.fillRoundedRect(
-                    left + labelWidth, top + 1, max(2f, barWidth), 9f, 2f,
-                    if (point.value < 0) hex("#D93C74") else hex("#C99A2E"),
-                )
-                val unit = if (chart.unit != null) " " + chart.unit else ""
-                val value = if (chart.money == true) {
-                    Money.formatEuro(point.value, 0)
-                } else {
-                    Js.num(Math.round(point.value * 10) / 10.0) + unit
-                }
-                doc.textNoWrap(regular, 8f, hex("#22261d"), left + labelWidth + barSpace + 12, top + 1, valueWidth, value, "right", false)
-                doc.y = top + 14
-            }
-            doc.moveDown(0.8f)
-        }
+        drawChart(doc, report.chart, ReportBuilders.reportChartPoints(report, 12), left, tableWidth, bottom, regular, bold)
 
-        drawRow(doc, report, widths, left, tableWidth, bottom, report.columns.map { it.label }, true, hex("#e7e2cc"))
+        drawRow(doc, report.columns, widths, left, tableWidth, bottom, report.columns.map { it.label }, true, hex("#e7e2cc"))
         if (report.rows.isEmpty()) {
             doc.moveDown(1f)
             doc.y += doc.text(regular, 10f, hex("#5b6150"), left, doc.y, tableWidth, "There is no data for the selected period.", "left")
         }
         for (row in report.rows) {
-            drawRow(doc, report, widths, left, tableWidth, bottom, report.columns.map { cellText(it, row[it.key]) }, false, null)
+            drawRow(doc, report.columns, widths, left, tableWidth, bottom, report.columns.map { cellText(it, row[it.key]) }, false, null)
         }
         val totals = report.totals
         if (totals != null && report.rows.isNotEmpty()) {
             val cells = report.columns.mapIndexed { i, column -> if (i == 0) "Total" else cellText(column, totals[column.key]) }
-            drawRow(doc, report, widths, left, tableWidth, bottom, cells, true, hex("#f2eedd"))
+            drawRow(doc, report.columns, widths, left, tableWidth, bottom, cells, true, hex("#f2eedd"))
         }
+
+        for (section in report.sections.orEmpty()) {
+            drawSection(doc, section, left, tableWidth, bottom, regular, bold)
+        }
+    }
+
+    /** A section: its title, then its chart, table and findings, each when it has one. */
+    private fun drawSection(doc: Canvas, section: Section, left: Float, width: Float, bottom: Float, regular: PDFont, bold: PDFont) {
+        // A title is never left alone at the foot of a page.
+        if (doc.y + 60 > bottom) doc.addPage() else doc.moveDown(1f)
+        doc.fillRect(left, doc.y, 3f, 14f, hex("#C99A2E"))
+        doc.y += doc.text(bold, 12f, hex("#22261d"), left + 9, doc.y, width - 9, section.title, "left")
+        doc.moveDown(0.4f)
+        val rows = section.rows.orEmpty()
+        val chart = section.chart
+        if (chart != null) {
+            // The section title already names the chart.
+            drawChart(doc, chart.copy(title = ""), ReportBuilders.chartPoints(chart, rows, 12), left, width, bottom, regular, bold)
+        }
+        val columns = section.columns
+        if (!columns.isNullOrEmpty() && rows.isNotEmpty()) {
+            val totalWeight = columns.sumOfDoubles { it.width }
+            val widths = FloatArray(columns.size) { i -> (columns[i].width / totalWeight * width).toFloat() }
+            drawRow(doc, columns, widths, left, width, bottom, columns.map { it.label }, true, hex("#e7e2cc"))
+            for (row in rows) {
+                drawRow(doc, columns, widths, left, width, bottom, columns.map { cellText(it, row[it.key]) }, false, null)
+            }
+            doc.moveDown(0.6f)
+        }
+        for (note in section.notes.orEmpty()) {
+            val height = doc.heightOf(regular, 9f, note, width - 14)
+            if (doc.y + height > bottom) doc.addPage()
+            val top = doc.y
+            doc.fillCircle(left + 3, top + 5.5f, 1.8f, hex("#C99A2E"))
+            doc.y = top + doc.text(regular, 9f, hex("#22261d"), left + 12, top, width - 14, note, "left") + 3
+        }
+    }
+
+    /** Horizontal bars, largest first, with the value at the end of each bar. */
+    private fun drawChart(doc: Canvas, chart: Chart?, points: List<Point>, left: Float, width: Float, bottom: Float, regular: PDFont, bold: PDFont) {
+        if (chart == null || points.isEmpty()) return
+        if (chart.title.isNotEmpty()) {
+            if (doc.y + 40 > bottom) doc.addPage()
+            doc.y += doc.text(bold, 10f, hex("#22261d"), left, doc.y, width, chart.title, "left")
+            doc.moveDown(0.3f)
+        }
+        val maxValue = points.maxOf { abs(it.value) }
+        val labelWidth = min(160f, width * 0.3f)
+        val valueWidth = 80f
+        val barSpace = width - labelWidth - valueWidth - 12
+        for (point in points) {
+            if (doc.y + 14 > bottom) doc.addPage()
+            val top = doc.y
+            val barWidth = if (maxValue > 0) (abs(point.value) / maxValue * barSpace).toFloat() else 0f
+            doc.textNoWrap(regular, 8f, hex("#22261d"), left, top + 1, labelWidth - 6, point.label, "left", true)
+            doc.fillRoundedRect(
+                left + labelWidth, top + 1, max(2f, barWidth), 9f, 2f,
+                if (point.value < 0) hex("#D93C74") else hex("#C99A2E"),
+            )
+            val unit = if (chart.unit != null) " " + chart.unit else ""
+            val value = if (chart.money == true) {
+                Money.formatEuro(point.value, 0)
+            } else {
+                Js.num(Math.round(point.value * 10) / 10.0) + unit
+            }
+            doc.textNoWrap(regular, 8f, hex("#22261d"), left + labelWidth + barSpace + 12, top + 1, valueWidth, value, "right", false)
+            doc.y = top + 14
+        }
+        doc.moveDown(0.8f)
     }
 
     private companion object {
@@ -444,7 +536,7 @@ class ReportRenderer {
 
         fun drawRow(
             doc: Canvas,
-            report: ReportTable,
+            columns: List<Column>,
             widths: FloatArray,
             left: Float,
             tableWidth: Float,
@@ -454,9 +546,11 @@ class ReportRenderer {
             fill: Color?,
         ) {
             val font = doc.font(useBold)
-            val size = 8f
+            // A cell whose longest word does not fit its column is printed smaller, down to 6 pt,
+            // so that words and amounts are not broken in the middle.
+            val sizes = cells.mapIndexed { i, cell -> fittingSize(font, cell, widths[i] - PADDING * 2) }
             var rowHeight = 0f
-            cells.forEachIndexed { i, cell -> rowHeight = max(rowHeight, doc.heightOf(font, size, cell, widths[i] - PADDING * 2)) }
+            cells.forEachIndexed { i, cell -> rowHeight = max(rowHeight, doc.heightOf(font, sizes[i], cell, widths[i] - PADDING * 2)) }
             rowHeight += PADDING * 2
             if (doc.y + rowHeight > bottom) {
                 doc.addPage()
@@ -469,13 +563,21 @@ class ReportRenderer {
             var x = left
             cells.forEachIndexed { i, cell ->
                 doc.text(
-                    font, size, hex("#22261d"), x + PADDING, top + PADDING, widths[i] - PADDING * 2, cell,
-                    if (report.columns[i].isNumeric()) "right" else "left",
+                    font, sizes[i], hex("#22261d"), x + PADDING, top + PADDING, widths[i] - PADDING * 2, cell,
+                    if (columns[i].isNumeric()) "right" else "left",
                 )
                 x += widths[i]
             }
             doc.line(left, top + rowHeight, left + tableWidth, top + rowHeight, 0.4f, hex("#c9c4ad"))
             doc.y = top + rowHeight
+        }
+
+        private fun fittingSize(font: PDFont, text: String, width: Float): Float {
+            val longest = text.split(' ', '\n').maxOfOrNull { word ->
+                try { font.getStringWidth(word) / 1000f } catch (error: Exception) { 0f }
+            } ?: 0f
+            if (longest <= 0f) return 8f
+            return (width / longest).coerceIn(6f, 8f)
         }
     }
 }

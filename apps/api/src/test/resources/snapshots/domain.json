@@ -4146,6 +4146,38 @@
       }, {
         "label" : "With overdue work",
         "value" : "1"
+      } ],
+      "sections" : [ {
+        "title" : "Parcels by status",
+        "chart" : {
+          "title" : "Parcels by status",
+          "points" : [ {
+            "label" : "Overdue work",
+            "value" : 1
+          }, {
+            "label" : "Work scheduled",
+            "value" : 1
+          }, {
+            "label" : "Work due today",
+            "value" : 1
+          } ]
+        }
+      }, {
+        "title" : "Area by crop",
+        "chart" : {
+          "title" : "Area by crop",
+          "points" : [ {
+            "label" : "Corn",
+            "value" : 23.46
+          }, {
+            "label" : "No crop",
+            "value" : 10
+          }, {
+            "label" : "Wheat",
+            "value" : 4
+          } ],
+          "unit" : "ha"
+        }
       } ]
     },
     "parcelsEmpty" : {
@@ -4217,7 +4249,8 @@
       }, {
         "label" : "With overdue work",
         "value" : "0"
-      } ]
+      } ],
+      "sections" : [ ]
     },
     "machines" : {
       "title" : "Machines",
@@ -4312,6 +4345,33 @@
       }, {
         "label" : "Diesel",
         "value" : "180 l"
+      } ],
+      "sections" : [ {
+        "title" : "Area worked by machine",
+        "chart" : {
+          "title" : "Area worked by machine",
+          "points" : [ {
+            "label" : "Main tractor",
+            "value" : 23.5
+          }, {
+            "label" : "Seeder",
+            "value" : 9.4
+          } ],
+          "unit" : "ha"
+        }
+      }, {
+        "title" : "Diesel by machine",
+        "chart" : {
+          "title" : "Diesel by machine",
+          "points" : [ {
+            "label" : "Main tractor",
+            "value" : 180
+          } ],
+          "unit" : "l"
+        }
+      }, {
+        "title" : "Findings",
+        "notes" : [ "Main tractor worked the most: 9.5 h on 23.5 ha.", "Not used this year: Old.", "Diesel use across the fleet: 5.5 l/ha." ]
       } ]
     },
     "crops" : {
@@ -4383,6 +4443,30 @@
       }, {
         "label" : "Harvested",
         "value" : "251 t"
+      } ],
+      "sections" : [ {
+        "title" : "Share of the area by crop",
+        "chart" : {
+          "title" : "Share of the area by crop",
+          "points" : [ {
+            "label" : "Corn",
+            "value" : 89.3
+          }, {
+            "label" : "Wheat",
+            "value" : 10.7
+          } ],
+          "unit" : "%"
+        }
+      }, {
+        "title" : "Yield per hectare by crop",
+        "chart" : {
+          "title" : "Yield per hectare by crop",
+          "points" : [ {
+            "label" : "Corn",
+            "value" : 7.51
+          } ],
+          "unit" : "t/ha"
+        }
       } ]
     },
     "cropsEmpty" : {
@@ -4440,7 +4524,8 @@
       }, {
         "label" : "Harvested",
         "value" : "0 t"
-      } ]
+      } ],
+      "sections" : [ ]
     },
     "profitability" : {
       "title" : "Profitability",
@@ -4546,6 +4631,163 @@
       }, {
         "label" : "Best crop",
         "value" : "Corn"
+      } ],
+      "sections" : [ {
+        "title" : "Profit per hectare by crop",
+        "chart" : {
+          "title" : "Profit per hectare by crop",
+          "points" : [ {
+            "label" : "Corn",
+            "value" : 620.6
+          }, {
+            "label" : "Wheat",
+            "value" : -908.24
+          } ],
+          "money" : true
+        }
+      }, {
+        "title" : "Cost per hectare by parcel",
+        "chart" : {
+          "title" : "Cost per hectare by parcel",
+          "points" : [ {
+            "label" : "North field",
+            "value" : 1032.4
+          }, {
+            "label" : "Hill",
+            "value" : 1358.24
+          }, {
+            "label" : "Bare",
+            "value" : 49.56
+          } ],
+          "money" : true
+        }
+      }, {
+        "title" : "By crop",
+        "columns" : [ {
+          "key" : "group",
+          "label" : "Crop",
+          "width" : 1.4
+        }, {
+          "key" : "area",
+          "label" : "ha",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "cost",
+          "label" : "Cost",
+          "width" : 0.9,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "costPerHa",
+          "label" : "Cost/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "fuelPerHa",
+          "label" : "Diesel l/ha",
+          "width" : 0.8,
+          "numeric" : true
+        }, {
+          "key" : "profitPerHa",
+          "label" : "Profit/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "profit",
+          "label" : "Profit",
+          "width" : 0.9,
+          "numeric" : true,
+          "money" : true
+        } ],
+        "rows" : [ {
+          "group" : "Corn",
+          "area" : 23.4,
+          "cost" : 24158.17,
+          "costPerHa" : 1032.4,
+          "fuelPerHa" : 69.5,
+          "profitPerHa" : 620.6,
+          "profit" : 14522.03
+        }, {
+          "group" : "Wheat",
+          "area" : 4,
+          "cost" : 5432.95,
+          "costPerHa" : 1358.24,
+          "fuelPerHa" : 28,
+          "profitPerHa" : -908.24,
+          "profit" : -3632.95
+        }, {
+          "group" : "No crop",
+          "area" : 10,
+          "cost" : 495.59,
+          "costPerHa" : 49.56,
+          "fuelPerHa" : 15,
+          "profitPerHa" : null,
+          "profit" : null
+        } ]
+      }, {
+        "title" : "By tillage technology",
+        "columns" : [ {
+          "key" : "group",
+          "label" : "Technology",
+          "width" : 1.4
+        }, {
+          "key" : "area",
+          "label" : "ha",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "cost",
+          "label" : "Cost",
+          "width" : 0.9,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "costPerHa",
+          "label" : "Cost/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "fuelPerHa",
+          "label" : "Diesel l/ha",
+          "width" : 0.8,
+          "numeric" : true
+        }, {
+          "key" : "profitPerHa",
+          "label" : "Profit/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "profit",
+          "label" : "Profit",
+          "width" : 0.9,
+          "numeric" : true,
+          "money" : true
+        } ],
+        "rows" : [ {
+          "group" : "Minimum Till",
+          "area" : 23.4,
+          "cost" : 24158.17,
+          "costPerHa" : 1032.4,
+          "fuelPerHa" : 69.5,
+          "profitPerHa" : 620.6,
+          "profit" : 14522.03
+        }, {
+          "group" : "No Till",
+          "area" : 4,
+          "cost" : 5432.95,
+          "costPerHa" : 1358.24,
+          "fuelPerHa" : 28,
+          "profitPerHa" : -908.24,
+          "profit" : -3632.95
+        } ]
+      }, {
+        "title" : "Findings",
+        "notes" : [ "Other costs is the largest cost: €7,139, 24% of the €30,087 total.", "Hill costs €1,358/ha, against €50/ha on Bare: check its operations and inputs.", "The most profitable field is North field, at €621/ha.", "The most profitable crop is Corn, at €621/ha.", "Losing money: Hill (-€908/ha).", "Minimum Till is the cheapest tillage technology on this farm, at €1,032/ha." ]
       } ]
     },
     "farm" : {
@@ -4664,6 +4906,121 @@
       }, {
         "label" : "Field completion",
         "value" : "7%"
+      } ],
+      "sections" : [ {
+        "title" : "Cost per hectare by crop",
+        "chart" : {
+          "title" : "Cost per hectare by crop",
+          "points" : [ {
+            "label" : "Corn",
+            "value" : 1032.4
+          }, {
+            "label" : "Wheat",
+            "value" : 1358.24
+          }, {
+            "label" : "No crop",
+            "value" : 49.56
+          } ],
+          "money" : true
+        }
+      }, {
+        "title" : "Profit per hectare by parcel",
+        "chart" : {
+          "title" : "Profit per hectare by parcel",
+          "points" : [ {
+            "label" : "North field",
+            "value" : 620.6
+          }, {
+            "label" : "Hill",
+            "value" : -908.24
+          } ],
+          "money" : true
+        }
+      }, {
+        "title" : "Area worked by operation",
+        "chart" : {
+          "title" : "Area worked by operation",
+          "points" : [ {
+            "label" : "Ploughing",
+            "value" : 23.5
+          }, {
+            "label" : "Sowing",
+            "value" : 9.4
+          } ],
+          "unit" : "ha"
+        }
+      }, {
+        "title" : "Parcels",
+        "columns" : [ {
+          "key" : "parcel",
+          "label" : "Parcel",
+          "width" : 1.3
+        }, {
+          "key" : "crop",
+          "label" : "Crop",
+          "width" : 0.9
+        }, {
+          "key" : "area",
+          "label" : "ha",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "tillage",
+          "label" : "Tillage",
+          "width" : 0.7
+        }, {
+          "key" : "status",
+          "label" : "Status",
+          "width" : 1
+        }, {
+          "key" : "completion",
+          "label" : "Done %",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "costPerHa",
+          "label" : "Cost/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "profitPerHa",
+          "label" : "Profit/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        } ],
+        "rows" : [ {
+          "parcel" : "North field",
+          "crop" : "Corn",
+          "area" : 23.46,
+          "tillage" : "MIN",
+          "status" : "Overdue work",
+          "completion" : 20,
+          "costPerHa" : 1032.4,
+          "profitPerHa" : 620.6
+        }, {
+          "parcel" : "Bare",
+          "crop" : "",
+          "area" : 10,
+          "tillage" : "",
+          "status" : "Work scheduled",
+          "completion" : 0,
+          "costPerHa" : 49.56,
+          "profitPerHa" : null
+        }, {
+          "parcel" : "Hill",
+          "crop" : "Wheat",
+          "area" : 4,
+          "tillage" : "NO-TILL",
+          "status" : "Work due today",
+          "completion" : 0,
+          "costPerHa" : 1358.24,
+          "profitPerHa" : -908.24
+        } ]
+      }, {
+        "title" : "Findings",
+        "notes" : [ "10 ha have no crop recorded for 2026.", "Overdue work on: North field.", "1 field operation is in progress.", "Other costs is the largest cost: €7,139, 24% of the €30,087 total.", "Hill costs €1,358/ha, against €50/ha on Bare: check its operations and inputs.", "The most profitable field is North field, at €621/ha.", "The most profitable crop is Corn, at €621/ha.", "Losing money: Hill (-€908/ha).", "Minimum Till is the cheapest tillage technology on this farm, at €1,032/ha." ]
       } ]
     },
     "farmNoEconomics" : {
@@ -4723,6 +5080,92 @@
       }, {
         "label" : "Field completion",
         "value" : "7%"
+      } ],
+      "sections" : [ {
+        "title" : "Area worked by operation",
+        "chart" : {
+          "title" : "Area worked by operation",
+          "points" : [ {
+            "label" : "Ploughing",
+            "value" : 23.5
+          }, {
+            "label" : "Sowing",
+            "value" : 9.4
+          } ],
+          "unit" : "ha"
+        }
+      }, {
+        "title" : "Parcels",
+        "columns" : [ {
+          "key" : "parcel",
+          "label" : "Parcel",
+          "width" : 1.3
+        }, {
+          "key" : "crop",
+          "label" : "Crop",
+          "width" : 0.9
+        }, {
+          "key" : "area",
+          "label" : "ha",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "tillage",
+          "label" : "Tillage",
+          "width" : 0.7
+        }, {
+          "key" : "status",
+          "label" : "Status",
+          "width" : 1
+        }, {
+          "key" : "completion",
+          "label" : "Done %",
+          "width" : 0.6,
+          "numeric" : true
+        }, {
+          "key" : "costPerHa",
+          "label" : "Cost/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        }, {
+          "key" : "profitPerHa",
+          "label" : "Profit/ha",
+          "width" : 0.8,
+          "numeric" : true,
+          "money" : true
+        } ],
+        "rows" : [ {
+          "parcel" : "North field",
+          "crop" : "Corn",
+          "area" : 23.46,
+          "tillage" : "MIN",
+          "status" : "Overdue work",
+          "completion" : 20,
+          "costPerHa" : null,
+          "profitPerHa" : null
+        }, {
+          "parcel" : "Bare",
+          "crop" : "",
+          "area" : 10,
+          "tillage" : "",
+          "status" : "Work scheduled",
+          "completion" : 0,
+          "costPerHa" : null,
+          "profitPerHa" : null
+        }, {
+          "parcel" : "Hill",
+          "crop" : "Wheat",
+          "area" : 4,
+          "tillage" : "NO-TILL",
+          "status" : "Work due today",
+          "completion" : 0,
+          "costPerHa" : null,
+          "profitPerHa" : null
+        } ]
+      }, {
+        "title" : "Findings",
+        "notes" : [ "10 ha have no crop recorded for 2026.", "Overdue work on: North field.", "1 field operation is in progress." ]
       } ]
     },
     "chartPointsParcels" : [ {

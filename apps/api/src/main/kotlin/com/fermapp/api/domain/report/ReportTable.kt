@@ -11,6 +11,8 @@ import com.fasterxml.jackson.annotation.JsonProperty
  * @param rows each row maps a column key to a string, a number or null
  * @param orientation wide tables print in landscape; the user may still choose
  * @param summary headline figures printed above the table
+ * @param sections further parts printed after the main table, as the dashboards show them:
+ *   more charts, breakdown tables and plain-language findings
  */
 @JvmRecord
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -23,7 +25,22 @@ data class ReportTable(
     val orientation: String?,
     val chart: Chart?,
     val summary: List<SummaryItem>?,
+    val sections: List<Section>? = null,
 ) {
+
+    /**
+     * A titled part of a report. Each part is optional: a chart (read from [rows] or from its
+     * own points), a table of [columns] and [rows], and [notes], one finding per line.
+     */
+    @JvmRecord
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    data class Section(
+        val title: String,
+        val chart: Chart? = null,
+        val columns: List<Column>? = null,
+        val rows: List<Map<String, Any?>>? = null,
+        val notes: List<String>? = null,
+    )
 
     /** A column. [width] is the relative width in PDF tables; [money] marks an amount in euro. */
     @JvmRecord
