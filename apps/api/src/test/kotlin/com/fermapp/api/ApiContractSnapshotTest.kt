@@ -660,7 +660,7 @@ class ApiContractSnapshotTest {
                 map(
                     "seeds", listOf(
                         map(
-                            "id", "s1", "supplier", "Pioneer", "hybrid", "P9911", "unit", "SEEDS", "bagSize", 80000,
+                            "id", "s1", "supplier", "Seed company", "hybrid", "Hybrid 380", "unit", "SEEDS", "bagSize", 80000,
                             "ratePerHa", 72000, "pricePerBag", 245,
                         ),
                     ),
@@ -668,7 +668,7 @@ class ApiContractSnapshotTest {
                         map("id", "f1", "product", "NPK 20-20-0", "ratePerHaKg", 200, "pricePerT", 610, "applications", 1, "n", 20, "p", 20),
                     ),
                     "chemicals", listOf(
-                        map("id", "c1", "product", "Adengo", "kind", "HERBICIDE", "dosePerHa", 0.44, "unit", "L", "pricePerUnit", 160),
+                        map("id", "c1", "product", "Herbicide A", "kind", "HERBICIDE", "dosePerHa", 0.44, "unit", "L", "pricePerUnit", 160),
                     ),
                     "misc", listOf(map("id", "m1", "label", "Insurance", "amount", 35, "basis", "PER_HA")),
                     "revenue", map("expectedYieldTHa", 9.2, "pricePerT", 190),

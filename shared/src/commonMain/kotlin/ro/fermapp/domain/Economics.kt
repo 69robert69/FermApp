@@ -927,13 +927,16 @@ fun parseSettings(raw: JsonElement?): EconomicSettings {
 
 // ------------------------------------------------------------------ presets
 
+/** Kinds of seed source offered as quick choices; the farm types its real supplier when it wants. */
+val DEFAULT_SEED_SUPPLIERS: List<String> = listOf("Seed company", "Local distributor", "Cooperative")
+
 val SEED_SUPPLIERS: Map<CropCode, List<String>> = mapOf(
-    CropCode.CORN to listOf("Pioneer", "Dekalb", "KWS", "Syngenta", "Limagrain"),
-    CropCode.SUNFLOWER to listOf("Corteva", "Syngenta", "LG", "Euralis", "Pioneer"),
-    CropCode.WHEAT to listOf("Own seed", "INCDA Fundulea", "Saaten Union", "RAGT", "Limagrain"),
-    CropCode.BARLEY to listOf("Own seed", "Saaten Union", "KWS", "Limagrain"),
-    CropCode.RAPESEED to listOf("Dekalb", "Pioneer", "KWS", "LG"),
-    CropCode.SOY to listOf("Pioneer", "Euralis", "Saatbau", "Agroser"),
+    CropCode.CORN to DEFAULT_SEED_SUPPLIERS,
+    CropCode.SUNFLOWER to DEFAULT_SEED_SUPPLIERS,
+    CropCode.WHEAT to listOf("Own seed") + DEFAULT_SEED_SUPPLIERS,
+    CropCode.BARLEY to listOf("Own seed") + DEFAULT_SEED_SUPPLIERS,
+    CropCode.RAPESEED to DEFAULT_SEED_SUPPLIERS,
+    CropCode.SOY to listOf("Own seed") + DEFAULT_SEED_SUPPLIERS,
 )
 
 data class SeedDefaults(val unit: SeedUnit, val bagSize: Double, val ratePerHa: Double, val pricePerBag: Double)
@@ -961,11 +964,12 @@ val FERTILIZER_PRESETS: List<FertilizerLine> = listOf(
 )
 
 val CHEMICAL_PRESETS: List<ChemicalLine> = listOf(
-    ChemicalLine("", "Adengo", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0, null),
-    ChemicalLine("", "Laudis", ChemicalKind.HERBICIDE, 2.0, DoseUnit.L, 26.0, null),
-    ChemicalLine("", "Elumis", ChemicalKind.HERBICIDE, 1.5, DoseUnit.L, 32.0, null),
-    ChemicalLine("", "Pictor", ChemicalKind.FUNGICIDE, 0.5, DoseUnit.L, 78.0, null),
-    ChemicalLine("", "Amistar", ChemicalKind.FUNGICIDE, 1.0, DoseUnit.L, 48.0, null),
-    ChemicalLine("", "Karate Zeon", ChemicalKind.INSECTICIDE, 0.15, DoseUnit.L, 60.0, null),
-    ChemicalLine("", "Moddus", ChemicalKind.GROWTH_REGULATOR, 0.4, DoseUnit.L, 55.0, null),
+    // Named by active ingredient, not by commercial product.
+    ChemicalLine("", "Isoxaflutole + thiencarbazone", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0, null),
+    ChemicalLine("", "Tembotrione", ChemicalKind.HERBICIDE, 2.0, DoseUnit.L, 26.0, null),
+    ChemicalLine("", "Mesotrione + nicosulfuron", ChemicalKind.HERBICIDE, 1.5, DoseUnit.L, 32.0, null),
+    ChemicalLine("", "Boscalid + dimoxystrobin", ChemicalKind.FUNGICIDE, 0.5, DoseUnit.L, 78.0, null),
+    ChemicalLine("", "Azoxystrobin", ChemicalKind.FUNGICIDE, 1.0, DoseUnit.L, 48.0, null),
+    ChemicalLine("", "Lambda-cyhalothrin", ChemicalKind.INSECTICIDE, 0.15, DoseUnit.L, 60.0, null),
+    ChemicalLine("", "Trinexapac-ethyl", ChemicalKind.GROWTH_REGULATOR, 0.4, DoseUnit.L, 55.0, null),
 )

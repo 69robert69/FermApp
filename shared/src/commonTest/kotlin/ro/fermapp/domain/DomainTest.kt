@@ -500,23 +500,23 @@ class FarmCatalogTest {
 
     @Test
     fun containsTheRequiredProductsWithTheSuppliedData() {
-        val seed = SEED_CATALOG.first { it.name == "Pioneer P0710" }
+        val seed = SEED_CATALOG.first { it.name == "Drought-tolerant corn hybrid FAO 410" }
         assertEquals(410.0, seed.fao)
         assertEquals(160.0, seed.vegetationDays)
         assertEquals(CatalogLevel.HIGH, seed.droughtTolerance)
         assertEquals(10.0, seed.expectedYieldMin)
         assertEquals(16.0, seed.expectedYieldMax)
         assertEquals(23, SEED_CATALOG.size)
-        assertEquals(18, TRACTOR_CATALOG.size)
+        assertEquals(15, TRACTOR_CATALOG.size)
     }
 
     @Test
     fun doesNotInventMissingDataAndMarksEstimatedConsumption() {
-        assertNull(SEED_CATALOG.first { it.name == "Glosa" }.fao)
-        val fendt = TRACTOR_CATALOG.first { it.model == "942 Vario" }
-        assertTrue(fendt.fuelEstimated)
-        assertNull(fendt.tankCapacity)
-        assertFalse(TRACTOR_CATALOG.first { it.model == "8R 340" }.fuelEstimated)
+        assertNull(SEED_CATALOG.first { it.name == "Winter wheat, bread quality" }.fao)
+        val estimated = TRACTOR_CATALOG.first { it.horsePower == 420.0 }
+        assertTrue(estimated.fuelEstimated)
+        assertNull(estimated.tankCapacity)
+        assertFalse(TRACTOR_CATALOG.first { it.horsePower == 340.0 }.fuelEstimated)
     }
 
     @Test
@@ -559,7 +559,7 @@ class FarmCatalogTest {
             SoilSummary(6.8, SoilTexture.CLAY_LOAM), ClimateSummary(20.0, 450.0, 1500.0),
         )
         assertEquals(4, ranked.size)
-        assertEquals("Pioneer P0710", ranked[0].seed.name)
+        assertEquals("Drought-tolerant corn hybrid FAO 410", ranked[0].seed.name)
         assertContains(ranked[0].reason, "it tolerates drought well")
         assertContains(ranked[1].missingData, "drought tolerance")
     }
@@ -569,7 +569,7 @@ class FarmCatalogTest {
         val late = filterSeeds(SEED_CATALOG, SeedFilters(crop = CropCode.CORN, faoMin = 400.0)).map { it.fao }
         assertEquals(2, late.size)
         assertTrue(late.containsAll(listOf(410.0, 420.0)))
-        assertEquals(1, filterSeeds(SEED_CATALOG, SeedFilters(search = "dekalb", crop = CropCode.CORN)).size)
+        assertEquals(1, filterSeeds(SEED_CATALOG, SeedFilters(search = "390", crop = CropCode.CORN)).size)
         assertEquals(380.0, filterSeeds(SEED_CATALOG, SeedFilters(crop = CropCode.CORN, sort = SeedSort.FAO)).first().fao)
     }
 
@@ -583,11 +583,11 @@ class FarmCatalogTest {
         assertEquals(CatalogLevel.HIGH, seed.droughtTolerance)
         assertEquals(SeedType.HYBRID, seed.type)
         assertContains(assertIs<RowResult.Error>(seedFromRow(rows[1])).message, "the crop is not recognized")
-        val tractor = assertIs<RowResult.Ok<TractorEntry>>(tractorFromRow(mapOf("Brand" to "Zetor", "Model" to "Forterra", "HP" to "140"))).value
-        assertEquals("Zetor", tractor.brand)
+        val tractor = assertIs<RowResult.Ok<TractorEntry>>(tractorFromRow(mapOf("Brand" to "Brand A", "Model" to "Model 140", "HP" to "140"))).value
+        assertEquals("Brand A", tractor.brand)
         assertEquals(140.0, tractor.horsePower)
         assertTrue(tractor.fuelEstimated)
-        assertContains(assertIs<RowResult.Error>(tractorFromRow(mapOf("Brand" to "Zetor", "Model" to "X"))).message, "power")
+        assertContains(assertIs<RowResult.Error>(tractorFromRow(mapOf("Brand" to "Brand A", "Model" to "X"))).message, "power")
     }
 }
 
@@ -608,6 +608,6 @@ class JsCompatTest {
     @Test
     fun stripsRomanianDiacritics() {
         assertEquals("grau si porumb in tarlaua", normalizedText("  Grâu și porumb în tarlaua "))
-        assertEquals("kws-kamparis", slug("KWS Kamparis"))
+        assertEquals("corn-hybrid-fao-380", slug("Corn hybrid FAO 380"))
     }
 }

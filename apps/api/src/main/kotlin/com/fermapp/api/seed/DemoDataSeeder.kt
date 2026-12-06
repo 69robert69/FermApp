@@ -119,9 +119,9 @@ class DemoDataSeeder(
 
         machines.saveAll(
             listOf(
-                machine(farm, "Fendt 724", MachineType.TRACTOR, "Fendt", "724 Vario", 240.0, 22.0, admin),
-                machine(farm, "Claas Lexion", MachineType.COMBINE, "Claas", "Lexion 760", 490.0, 45.0, null),
-                machine(farm, "John Deere R4040", MachineType.SPRAYER, "John Deere", "R4040i", 310.0, 18.0, null),
+                machine(farm, "Main tractor", MachineType.TRACTOR, 240.0, 22.0, admin),
+                machine(farm, "Combine harvester", MachineType.COMBINE, 490.0, 45.0, null),
+                machine(farm, "Self-propelled sprayer", MachineType.SPRAYER, 310.0, 18.0, null),
             ),
         )
 
@@ -155,8 +155,6 @@ class DemoDataSeeder(
             farm: Farm,
             name: String,
             type: MachineType,
-            brand: String,
-            model: String,
             power: Double,
             consumption: Double,
             operator: UserAccount?,
@@ -165,8 +163,6 @@ class DemoDataSeeder(
             machine.farmId = farm.id
             machine.name = name
             machine.type = type
-            machine.brand = brand
-            machine.model = model
             machine.powerHp = power
             machine.avgConsumptionLh = consumption
             machine.operatorId = operator?.id

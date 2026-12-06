@@ -63,7 +63,6 @@ import ro.fermapp.domain.TillageSystem
 import ro.fermapp.domain.jsNum
 import ro.fermapp.domain.machineTillageSystems
 
-private val BRANDS = listOf("John Deere", "Fendt", "Case IH", "New Holland", "Claas")
 
 private fun toggled(list: List<TillageSystem>, system: TillageSystem) = if (system in list) list - system else list + system
 
@@ -171,8 +170,7 @@ fun MachinesScreen(navigator: Navigator) {
                 Panel {
                     Field(name, { name = it }, "Name")
                     Choice(MACHINE_TYPES.map { (value, label) -> ChoiceOption(value, label) }, type, { type = it }, "Type")
-                    Choice(BRANDS.map { ChoiceOption(it, it) }, brand, { brand = it }, "Brand")
-                    Field(brand, { brand = it }, "Other brand")
+                    Field(brand, { brand = it }, "Brand")
                     Field(model, { model = it }, "Model")
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Field(power, { power = it }, "Power (HP)", Modifier.weight(1f), KeyboardType.Decimal)

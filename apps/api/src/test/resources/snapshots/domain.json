@@ -3089,8 +3089,8 @@
   "sheet" : {
     "seeds" : [ {
       "id" : "s1",
-      "supplier" : "Pioneer",
-      "hybrid" : "P9911",
+      "supplier" : "Seed company",
+      "hybrid" : "Hybrid 380",
       "category" : null,
       "unit" : "SEEDS",
       "bagSize" : 80000,
@@ -3100,7 +3100,7 @@
     }, {
       "id" : "line-1",
       "supplier" : "Local",
-      "hybrid" : "Glosa",
+      "hybrid" : "Winter wheat",
       "category" : "C1",
       "unit" : "KG",
       "bagSize" : 25,
@@ -3129,7 +3129,7 @@
     } ],
     "chemicals" : [ {
       "id" : "c1",
-      "product" : "Adengo",
+      "product" : "Herbicide A",
       "kind" : "HERBICIDE",
       "dosePerHa" : 0.44,
       "unit" : "L",
@@ -3137,7 +3137,7 @@
       "applications" : 1
     }, {
       "id" : "c2",
-      "product" : "Karate",
+      "product" : "Insecticide B",
       "kind" : "HERBICIDE",
       "dosePerHa" : 0.15,
       "unit" : "KG",
@@ -3217,8 +3217,8 @@
     "seeds" : [ {
       "line" : {
         "id" : "s1",
-        "supplier" : "Pioneer",
-        "hybrid" : "P9911",
+        "supplier" : "Seed company",
+        "hybrid" : "Hybrid 380",
         "category" : null,
         "unit" : "SEEDS",
         "bagSize" : 80000,
@@ -3235,7 +3235,7 @@
       "line" : {
         "id" : "line-1",
         "supplier" : "Local",
-        "hybrid" : "Glosa",
+        "hybrid" : "Winter wheat",
         "category" : "C1",
         "unit" : "KG",
         "bagSize" : 25,
@@ -3291,7 +3291,7 @@
     "chemicals" : [ {
       "line" : {
         "id" : "c1",
-        "product" : "Adengo",
+        "product" : "Herbicide A",
         "kind" : "HERBICIDE",
         "dosePerHa" : 0.44,
         "unit" : "L",
@@ -3304,7 +3304,7 @@
     }, {
       "line" : {
         "id" : "c2",
-        "product" : "Karate",
+        "product" : "Insecticide B",
         "kind" : "HERBICIDE",
         "dosePerHa" : 0.15,
         "unit" : "KG",
@@ -3336,7 +3336,7 @@
       "id" : "o1",
       "type" : "PLOWING",
       "label" : "Ploughing",
-      "machineName" : "Fendt 724",
+      "machineName" : "Main tractor",
       "operatorName" : "Ion",
       "areaHa" : 23.4,
       "hours" : 9.5,
@@ -4260,7 +4260,7 @@
         "width" : 1.3
       } ],
       "rows" : [ {
-        "machine" : "Fendt 724",
+        "machine" : "Main tractor",
         "type" : "Tractor",
         "operator" : "Ion",
         "operations" : 1,

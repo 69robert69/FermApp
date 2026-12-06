@@ -128,26 +128,29 @@ fun createSeedEntry(
 private fun seed(crop: CropCode, type: SeedType, name: String, brand: String? = null, fao: Int? = null) =
     createSeedEntry(name, crop, type, brand = brand, fao = fao?.toDouble())
 
-/** Starter catalog products. The farm administrator fills in the rest of the data. */
+/**
+ * Starter catalog products, described by type instead of by commercial name. The farm
+ * administrator adds the real products, with their manufacturer, and fills in the rest.
+ */
 val SEED_CATALOG: List<SeedEntry> = buildList {
-    val corn = { name: String, brand: String, fao: Int -> seed(CropCode.CORN, SeedType.HYBRID, name, brand, fao) }
+    val corn = { fao: Int -> seed(CropCode.CORN, SeedType.HYBRID, "Corn hybrid FAO $fao", fao = fao) }
     add(
         createSeedEntry(
-            "Pioneer P0710", CropCode.CORN, SeedType.HYBRID, brand = "Pioneer", fao = 410.0, vegetationDays = 160.0,
+            "Drought-tolerant corn hybrid FAO 410", CropCode.CORN, SeedType.HYBRID, fao = 410.0, vegetationDays = 160.0,
             droughtTolerance = CatalogLevel.HIGH, expectedYieldMin = 10.0, expectedYieldMax = 16.0,
         ),
     )
-    add(corn("Pioneer P9889", "Pioneer", 380))
-    add(corn("Dekalb DKC4943", "Dekalb", 390))
-    add(corn("KWS Kamparis", "KWS", 420))
-    listOf("P64LE99" to "Pioneer", "P64LE137" to "Pioneer", "SY Onestar" to "Syngenta", "LG50500" to "Limagrain", "LG50635" to "Limagrain")
-        .forEach { (name, brand) -> add(seed(CropCode.SUNFLOWER, SeedType.HYBRID, name, brand)) }
-    listOf("PT303" to "Pioneer", "PT315" to "Pioneer", "Architect" to "Limagrain", "DK Exbury" to "Dekalb", "DK Excited" to "Dekalb")
-        .forEach { (name, brand) -> add(seed(CropCode.RAPESEED, SeedType.HYBRID, name, brand)) }
-    listOf("Glosa" to "INCDA Fundulea", "Izvor" to "INCDA Fundulea", "PG102" to null, "Accroc" to null, "Sosthene" to null)
-        .forEach { (name, brand) -> add(seed(CropCode.WHEAT, SeedType.VARIETY, name, brand)) }
-    listOf("ES Mentor" to "Lidea", "ES Director" to "Lidea", "PR91M10" to "Pioneer", "Aurelina" to null)
-        .forEach { (name, brand) -> add(seed(CropCode.SOY, SeedType.VARIETY, name, brand)) }
+    add(corn(380))
+    add(corn(390))
+    add(corn(420))
+    listOf("early", "mid-season", "high oleic", "herbicide-tolerant", "broomrape-resistant")
+        .forEach { add(seed(CropCode.SUNFLOWER, SeedType.HYBRID, "Sunflower hybrid, $it")) }
+    listOf("early", "vigorous", "semi-dwarf", "pod-shatter resistant", "clubroot-resistant")
+        .forEach { add(seed(CropCode.RAPESEED, SeedType.HYBRID, "Winter rapeseed hybrid, $it")) }
+    listOf("bread quality", "high yield", "drought-tolerant", "early", "late-sown")
+        .forEach { add(seed(CropCode.WHEAT, SeedType.VARIETY, "Winter wheat, $it")) }
+    listOf("000, very early", "00, early", "0, mid-early", "I, mid-season")
+        .forEach { add(seed(CropCode.SOY, SeedType.VARIETY, "Soybean, maturity group $it")) }
 }
 
 private fun tractorCategory(horsePower: Double): Pair<String, String> = when {
@@ -188,31 +191,35 @@ fun createTractorEntry(
     )
 }
 
-private fun deere(series: String, model: String, horsePower: Int, fuelMin: Int, fuelMax: Int) =
-    createTractorEntry("John Deere", model, horsePower.toDouble(), series = series, fuelConsumptionMin = fuelMin.toDouble(), fuelConsumptionMax = fuelMax.toDouble())
-
-private fun tractor(brand: String, series: String, model: String, horsePower: Int) =
-    createTractorEntry(brand, model, horsePower.toDouble(), series = series)
+/**
+ * A typical tractor of a power class, named by its class and power instead of by make and
+ * model. [fuelMin] and [fuelMax] are typical consumption in l/hour; without them it is
+ * estimated from power.
+ */
+private fun tractor(horsePower: Int, fuelMin: Int? = null, fuelMax: Int? = null): TractorEntry {
+    val category = tractorCategory(horsePower.toDouble()).first
+    return createTractorEntry(
+        "$category tractor", "$horsePower HP", horsePower.toDouble(), series = category,
+        fuelConsumptionMin = fuelMin?.toDouble(), fuelConsumptionMax = fuelMax?.toDouble(),
+    )
+}
 
 val TRACTOR_CATALOG: List<TractorEntry> = listOf(
-    deere("6R", "6R 110", 110, 12, 18),
-    deere("6R", "6R 140", 140, 14, 22),
-    deere("6R", "6R 175", 175, 18, 28),
-    deere("6R", "6R 215", 215, 22, 35),
-    deere("7R", "7R 290", 290, 30, 45),
-    deere("7R", "7R 350", 350, 35, 55),
-    deere("8R", "8R 280", 280, 30, 45),
-    deere("8R", "8R 340", 340, 35, 55),
-    deere("8R", "8R 410", 410, 45, 65),
-    tractor("Fendt", "500 Vario", "516 Vario", 163),
-    tractor("Fendt", "700 Vario", "724 Vario", 246),
-    tractor("Fendt", "900 Vario", "942 Vario", 420),
-    tractor("Case IH", "Puma", "Puma 165", 165),
-    tractor("Case IH", "Magnum", "Magnum 340", 340),
-    tractor("New Holland", "T6", "T6.180", 175),
-    tractor("New Holland", "T7", "T7.315", 313),
-    tractor("Claas", "Arion 600", "Arion 660", 205),
-    tractor("Claas", "Axion 900", "Axion 960", 445),
+    tractor(110, 12, 18),
+    tractor(140, 14, 22),
+    tractor(165),
+    tractor(175, 18, 28),
+    tractor(205),
+    tractor(215, 22, 35),
+    tractor(245),
+    tractor(280, 30, 45),
+    tractor(290, 30, 45),
+    tractor(315),
+    tractor(340, 35, 55),
+    tractor(350, 35, 55),
+    tractor(410, 45, 65),
+    tractor(420),
+    tractor(445),
 )
 
 /** Indicative values for common trailed implements. */

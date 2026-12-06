@@ -17,7 +17,7 @@ class EconomicsTest {
 
     @Test
     fun `seed cost per hectare and bags`() {
-        val cost = Economics.seedCost(SeedLine("s1", "Pioneer", "P0710", null, "SEEDS", 80_000.0, 70_000.0, 180.0, null), 10.0)
+        val cost = Economics.seedCost(SeedLine("s1", "Seed company", "Hybrid 410", null, "SEEDS", 80_000.0, 70_000.0, 180.0, null), 10.0)
         assertThat(cost.costPerHa).isEqualTo(157.5)
         assertThat(cost.bagsNeeded).isEqualTo(8.8)
         assertThat(cost.total).isEqualTo(1575.0)

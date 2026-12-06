@@ -53,11 +53,11 @@ class EconomicsTest {
 
     @Test
     fun pricesSeedSoldByCountAndByWeight() {
-        val corn = seedCost(SeedLine("a", "Pioneer", "P9911", unit = SeedUnit.SEEDS, bagSize = 80_000.0, ratePerHa = 70_000.0, pricePerBag = 180.0), 10.0)
+        val corn = seedCost(SeedLine("a", "Seed company", "Hybrid 380", unit = SeedUnit.SEEDS, bagSize = 80_000.0, ratePerHa = 70_000.0, pricePerBag = 180.0), 10.0)
         assertEquals(157.5, corn.costPerHa)
         assertEquals(8.8, corn.bagsNeeded)
         assertEquals(2.25, corn.costPer1000Seeds)
-        val wheat = seedCost(SeedLine("b", "Own", "Glosa", unit = SeedUnit.KG, bagSize = 25.0, ratePerHa = 220.0, pricePerBag = 18.0, bagsUsed = 90.0), 10.0)
+        val wheat = seedCost(SeedLine("b", "Own", "Winter wheat", unit = SeedUnit.KG, bagSize = 25.0, ratePerHa = 220.0, pricePerBag = 18.0, bagsUsed = 90.0), 10.0)
         assertEquals(0.72, wheat.costPerKg)
         assertEquals(1620.0, wheat.total)
     }
@@ -67,7 +67,7 @@ class EconomicsTest {
         val urea = fertilizerCost(FertilizerLine("u", "Urea", 150.0, 430.0, applications = 2.0, n = 46.0), 10.0)
         assertEquals(129.0, urea.costPerHa)
         assertEquals(138, urea.nutrients.n)
-        val herbicide = chemicalCost(ChemicalLine("h", "Adengo", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0), 10.0)
+        val herbicide = chemicalCost(ChemicalLine("h", "Herbicide A", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0), 10.0)
         assertEquals(41.8, herbicide.costPerHa)
         assertEquals(418.0, herbicide.total)
     }
@@ -96,9 +96,9 @@ class EconomicsTest {
     }
 
     private val sheet = EconomicSheet(
-        seeds = listOf(SeedLine("s", "Pioneer", "P9911", unit = SeedUnit.SEEDS, bagSize = 80_000.0, ratePerHa = 70_000.0, pricePerBag = 180.0)),
+        seeds = listOf(SeedLine("s", "Seed company", "Hybrid 380", unit = SeedUnit.SEEDS, bagSize = 80_000.0, ratePerHa = 70_000.0, pricePerBag = 180.0)),
         fertilizers = listOf(FertilizerLine("f", "Urea", 150.0, 430.0, applications = null)),
-        chemicals = listOf(ChemicalLine("c", "Adengo", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0, applications = null)),
+        chemicals = listOf(ChemicalLine("c", "Herbicide A", ChemicalKind.HERBICIDE, 0.44, DoseUnit.L, 95.0, applications = null)),
         misc = listOf(MiscLine("m", "Insurance", 15.0, MiscBasis.PER_HA)),
         revenue = RevenueInputs(expectedYieldTHa = 9.0, pricePerT = 220.0),
     )
@@ -336,7 +336,7 @@ class ReportBuildersTest {
     fun showsWhichMachinesWorkAndWhichAreAvailable() {
         val report = machinesReport(
             2026,
-            listOf(ReportMachine("m1", "JD", "TRACTOR", "Ion"), ReportMachine("m2", "Claas", "COMBINE", null)),
+            listOf(ReportMachine("m1", "Tractor 1", "TRACTOR", "Ion"), ReportMachine("m2", "Combine 1", "COMBINE", null)),
             runs,
         ) { if (it == "p2") "South" else "North" }
         assertEquals("2", report.rows[0].text("operations"))

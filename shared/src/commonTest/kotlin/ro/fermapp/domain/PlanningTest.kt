@@ -257,7 +257,7 @@ class CalendarTest {
                 task("c", "2026-06-11", type = "SOWING", parcelId = "p1"),
                 task("d", "2026-06-11", type = "SOWING", parcelId = "p2"),
             ),
-            machines = listOf(Resource("m1", "Fendt", "SPRAYER"), Resource("m2", "Seeder 1", "SEEDER")),
+            machines = listOf(Resource("m1", "Sprayer 1", "SPRAYER"), Resource("m2", "Seeder 1", "SEEDER")),
             members = listOf(Resource("u1", "Ion", "OPERATOR")),
         )
         assertEquals(listOf(ConflictKind.MACHINE, ConflictKind.OPERATOR, ConflictKind.CAPACITY), conflicts.map { it.kind })

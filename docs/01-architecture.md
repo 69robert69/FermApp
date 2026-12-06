@@ -40,7 +40,7 @@ apps/api/                          Kotlin and Java 21, Spring Boot 3.5, Maven (m
 └── src/
     ├── main/resources/
     │   ├── application.yml        configuration from environment variables
-    │   ├── db/migration/          Flyway migrations V1..V5
+    │   ├── db/migration/          Flyway migrations V1..V6
     │   └── fonts/                 DejaVu Sans for PDF reports
     ├── main/kotlin/com/fermapp/api/
     │   ├── common/                errors, envelope, rate limits, idempotency, cache, HTTP, storage

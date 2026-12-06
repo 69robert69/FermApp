@@ -75,6 +75,7 @@ import ro.fermapp.domain.OperationCost
 import ro.fermapp.domain.ProfitResult
 import ro.fermapp.domain.SEED_CATEGORIES
 import ro.fermapp.domain.SEED_DEFAULTS
+import ro.fermapp.domain.DEFAULT_SEED_SUPPLIERS
 import ro.fermapp.domain.SEED_SUPPLIERS
 import ro.fermapp.domain.SeedDefaults
 import ro.fermapp.domain.SeedLine
@@ -284,7 +285,7 @@ fun ParcelEconomicsTab(parcelId: String) {
                             editable,
                             { update { sheet -> sheet.copy(seeds = sheet.seeds.filter { it.id != line.id }) } },
                         ) {
-                            val suppliers = crop?.let { SEED_SUPPLIERS[it] } ?: listOf("Pioneer", "Dekalb", "KWS", "Syngenta", "Corteva", "LG")
+                            val suppliers = crop?.let { SEED_SUPPLIERS[it] } ?: DEFAULT_SEED_SUPPLIERS
                             Choice(suppliers.map { ChoiceOption(it, it) }, line.supplier, { s -> set { it.copy(supplier = s) } })
                             Inputs {
                                 Field(line.supplier, { s -> set { it.copy(supplier = s) } }, "Supplier", Modifier.weight(1f))

@@ -400,15 +400,15 @@ class DomainSnapshotTest {
     private fun economics(out: MutableMap<String, Any?>): EconomicsContext {
         val sheetJson = mapper.readTree(
             """
-            {"seeds":[{"id":"s1","supplier":"Pioneer","hybrid":"P9911","unit":"SEEDS","bagSize":80000,"ratePerHa":72000,
+            {"seeds":[{"id":"s1","supplier":"Seed company","hybrid":"Hybrid 380","unit":"SEEDS","bagSize":80000,"ratePerHa":72000,
                        "pricePerBag":245},
-                      {"supplier":"Local","hybrid":"Glosa","category":"C1","unit":"KG","bagSize":25,"ratePerHa":230,
+                      {"supplier":"Local","hybrid":"Winter wheat","category":"C1","unit":"KG","bagSize":25,"ratePerHa":230,
                        "pricePerBag":18.5,"bagsUsed":95},
                       "not an object"],
              "fertilizers":[{"id":"f1","product":"NPK 20-20-0","ratePerHaKg":200,"pricePerT":610,"applications":1,"n":20,"p":20},
                             {"id":"f2","product":"Urea","ratePerHaKg":150,"pricePerT":540,"applications":2,"n":46}],
-             "chemicals":[{"id":"c1","product":"Adengo","kind":"HERBICIDE","dosePerHa":0.44,"unit":"L","pricePerUnit":160},
-                          {"id":"c2","product":"Karate","kind":"MAGIC","dosePerHa":0.15,"unit":"KG","pricePerUnit":95,
+             "chemicals":[{"id":"c1","product":"Herbicide A","kind":"HERBICIDE","dosePerHa":0.44,"unit":"L","pricePerUnit":160},
+                          {"id":"c2","product":"Insecticide B","kind":"MAGIC","dosePerHa":0.15,"unit":"KG","pricePerUnit":95,
                            "applications":2}],
              "misc":[{"id":"m1","label":"Insurance","amount":35,"basis":"PER_HA"},{"label":"Transport","amount":900}],
              "revenue":{"expectedYieldTHa":9.2,"pricePerT":190,"actualYieldTHa":8.7}}
@@ -433,7 +433,7 @@ class DomainSnapshotTest {
         val ops = listOf(
             OperationInput(
                 "o1", "PLOWING", "COMPLETED", 23.4, 100.0, 9.5, null,
-                OperationMachine("m1", "Fendt 724", "TRACTOR", 18.0), OperationOperator("u1", "Ion"), "2026-03-20T07:00:00.000Z",
+                OperationMachine("m1", "Main tractor", "TRACTOR", 18.0), OperationOperator("u1", "Ion"), "2026-03-20T07:00:00.000Z",
             ),
             OperationInput(
                 "o2", "SOWING", "RUNNING", 23.4, 40.0, 3.0, 55.0,
@@ -501,7 +501,7 @@ class DomainSnapshotTest {
             ReportRun("p3", "m1", "HARVESTING", "COMPLETED", 4.0, 120.0, 2.25, 40.5, "2025-07-10T07:00:00.000Z"),
         )
         val machines = listOf(
-            ReportMachine("m1", "Fendt 724", "TRACTOR", "Ion"),
+            ReportMachine("m1", "Main tractor", "TRACTOR", "Ion"),
             ReportMachine("m2", "Seeder", "SEEDER", null), ReportMachine("m3", "Old", "PLANE", null),
         )
         val seasons = listOf(

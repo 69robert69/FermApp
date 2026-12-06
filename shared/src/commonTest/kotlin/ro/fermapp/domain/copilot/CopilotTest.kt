@@ -72,7 +72,7 @@ private fun farm(
         ),
         runs = emptyList(),
         machines = listOf(
-            CopilotMachine("m1", "Fendt 724", "TRACTOR", 240.0),
+            CopilotMachine("m1", "Main tractor", "TRACTOR", 240.0),
             CopilotMachine("m2", "JD 6155", "TRACTOR", 155.0),
             CopilotMachine("m3", "Amazone UX", "SPRAYER", null),
         ),
@@ -206,7 +206,7 @@ class CopilotAnswersTest {
         assertContains(ask("How many fields have overdue operations?").answer.direct, "1 field has overdue")
         val idle = ask("Which tractors are currently idle?").answer
         assertContains(idle.direct, "JD 6155")
-        assertFalse(idle.direct.contains("Fendt 724"))
+        assertFalse(idle.direct.contains("Main tractor"))
         assertContains(ask("How many hectares still need spraying?").answer.direct, "40 ha")
         assertContains(ask("Which field should I prioritize?").answer.direct, "Field 12")
     }

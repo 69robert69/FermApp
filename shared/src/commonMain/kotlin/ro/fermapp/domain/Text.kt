@@ -53,7 +53,7 @@ fun stripDiacritics(value: String): String = buildString(value.length) {
 /** Lower case, without accents and surrounding spaces, for searching. */
 fun normalizedText(value: String?): String = stripDiacritics(value ?: "").lowercase().trim()
 
-/** URL-friendly identifier: "KWS Kamparis" -> "kws-kamparis". */
+/** URL-friendly identifier: "Corn hybrid FAO 380" -> "corn-hybrid-fao-380". */
 fun slug(value: String): String =
     stripDiacritics(value).lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
