@@ -6,6 +6,8 @@
 
 **Farm management in one app: on your phone and on your computer.**
 
+*This is my submission for the Kotlin Student Coding Competition.*
+
 Parcels on a map · crop rotation · live field work and irrigation · weather and soil · satellite imagery · costs and reports · an on-device agronomy copilot
 
 ![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
@@ -14,7 +16,7 @@ Parcels on a map · crop rotation · live field work and irrigation · weather a
 ![Windows](https://img.shields.io/badge/Windows-desktop-0078D4?logo=windows&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-API-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1?logo=postgresql&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-e7f352)
+![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-e7f352)
 
 [**Download**](#-download) · [**Try it**](#-try-it-in-5-minutes) · [**Architecture**](#%EF%B8%8F-architecture) · [**Development**](#%EF%B8%8F-development) · [**Docs**](#-documentation)
 
@@ -281,4 +283,4 @@ The OpenAPI document is served live at `/api/docs.json`.
 
 ## 📄 License
 
-FermApp is released under the [MIT License](LICENSE). The bundled fonts (Inter, Inter Tight, Lora, Nunito Sans) are under the SIL Open Font License; their licenses are in [composeApp/licenses](composeApp/licenses).
+FermApp is released under the [Apache License 2.0](LICENSE). The bundled fonts (Inter, Inter Tight, Lora, Nunito Sans) are under the SIL Open Font License; their licenses are in [composeApp/licenses](composeApp/licenses).
