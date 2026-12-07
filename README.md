@@ -75,10 +75,12 @@ It reads the farm's data first, says what it doesn't know, then plans the season
 
 | Platform | File | Demo account |
 |---|---|---|
-| 📱 **Android** | **[Download/FermApp.apk](Download/FermApp.apk)** | `demo@fermapp.local` / `FermApp-demo-2026` |
-| 💻 **Windows** | `Download/FermApp-Windows.msi` (after `gradlew packageMsi`) or `Start-FermApp-Desktop.bat` | the same |
+| 💻 **Windows 10/11** | **[FermApp-Windows.msi](https://github.com/69robert69/FermApp/releases/latest/download/FermApp-Windows.msi)** | `demo@fermapp.local` / `FermApp-demo-2026` |
+| 📱 **Android 8.0+** | **[FermApp.apk](https://github.com/69robert69/FermApp/releases/latest/download/FermApp.apk)** | the same |
 
-The app connects to the online server at `https://fermapp-api.onrender.com`, so nothing else needs to be installed. The installation steps are in [Download/INSTALL.txt](Download/INSTALL.txt). Every build copies the APK and the Windows installer to this folder.
+Both files are attached to the [latest release](https://github.com/69robert69/FermApp/releases/latest). On Windows, double-click the installer and FermApp appears in the Start menu. On Android, open the APK and allow installs from unknown sources.
+
+The app connects to the online server at `https://fermapp-api.onrender.com`, so nothing else needs to be installed. The installation steps are also in [Download/INSTALL.txt](Download/INSTALL.txt).
 
 > [!NOTE]
 > The server runs on a free plan that sleeps after 15 idle minutes. The first sign-in after a pause can take about a minute.
@@ -91,8 +93,8 @@ FermApp is one Kotlin Multiplatform app that runs on **Android** and on the **de
 
 | Platform | Fastest way | From source |
 |---|---|---|
-| Android 8.0+ | Install [Download/FermApp.apk](Download/FermApp.apk) on a phone (allow installs from unknown sources) | JDK 21 and the Android SDK, then `./gradlew :composeApp:installDebug` with a phone connected over USB |
-| Windows | `Download/FermApp-Windows.msi` when it is there, or double-click `Start-FermApp-Desktop.bat` | JDK 21, then `./gradlew :composeApp:run` (on Windows: `gradlew.bat :composeApp:run`) |
+| Android 8.0+ | Install [FermApp.apk](https://github.com/69robert69/FermApp/releases/latest/download/FermApp.apk) on a phone (allow installs from unknown sources) | JDK 21 and the Android SDK, then `./gradlew :composeApp:installDebug` with a phone connected over USB |
+| Windows | Install [FermApp-Windows.msi](https://github.com/69robert69/FermApp/releases/latest/download/FermApp-Windows.msi) from the latest release | JDK 21, then `./gradlew :composeApp:run` (on Windows: `gradlew.bat :composeApp:run`) |
 | macOS, Linux | | JDK 21, then `./gradlew :composeApp:run` |
 
 Sign in with **`demo@fermapp.local`** and **`FermApp-demo-2026`**. The demo farm has parcels, crop history, machines and a task, so every screen has data.
@@ -159,8 +161,10 @@ flowchart LR
 
 ### Quick start on Windows
 
+To only use the app, install it from the [latest release](https://github.com/69robert69/FermApp/releases/latest). To run it from source:
+
 1. Install Java 21 ([Adoptium](https://adoptium.net)).
-2. Double-click `Start-FermApp-Desktop.bat` for the Windows app, or install `Download/FermApp.apk` on a phone. Both use the online server.
+2. Double-click `Start-FermApp-Desktop.bat` for the Windows app. It builds and starts the app from source and uses the online server.
 3. Sign in with `demo@fermapp.local` and the password `FermApp-demo-2026`.
 
 To work on the server itself, double-click `Start-FermApp.bat`: it starts a local PostgreSQL database and the API with the demo farm, and shows the address phones on your network use. Build the app with `-Pfermapp.apiUrl=http://<that address>` to use it.

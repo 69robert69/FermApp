@@ -1,7 +1,7 @@
 FermApp - ready to install
 ==========================
 
-Android phone: FermApp.apk
+Android phone: FermApp.apk (in this folder and in the latest release)
   1. Copy FermApp.apk to the phone (USB cable, e-mail or Google Drive) and open it.
   2. If the phone asks, allow installing apps from "unknown sources" for the app you opened
      the file with.
@@ -9,7 +9,8 @@ Android phone: FermApp.apk
        e-mail:   demo@fermapp.local
        password: FermApp-demo-2026
 
-Windows computer: FermApp-Windows.msi (when it is in this folder)
+Windows computer: FermApp-Windows.msi
+  Download it from https://github.com/69robert69/FermApp/releases/latest
   Double-click the file and follow the installer. FermApp then appears in the Start menu.
   Without the installer: double-click Start-FermApp-Desktop.bat in the main folder
   (it needs Java 21, https://adoptium.net).
