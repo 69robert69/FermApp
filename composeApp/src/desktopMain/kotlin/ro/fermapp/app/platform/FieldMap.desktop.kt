@@ -114,6 +114,8 @@ import kotlin.math.tan
  * The desktop map: Esri World Imagery tiles with Esri's place labels on top (the same hybrid view
  * as Google Maps on Android), drawn on a Canvas in Web Mercator. Positions are kept as normalised
  * world coordinates (0..1 on both axes); one world is 256 dp wide at zoom 0, as in Google Maps.
+ * World coordinates are doubles: at zoom 19 the world is hundreds of millions of pixels wide, more
+ * than a float can place to the pixel, so only on-screen positions are floats.
  */
 
 private const val TILE_DP = 256f
@@ -122,16 +124,22 @@ private const val MAX_ZOOM = 19f
 private const val SLOP_DP = 6f
 private const val MAX_LAT = 85.05112878
 
-private fun Position.toWorld(): Offset {
+/** A point in normalised world coordinates, in double precision. */
+private data class WorldPoint(val x: Double, val y: Double) {
+    operator fun plus(other: WorldPoint) = WorldPoint(x + other.x, y + other.y)
+    operator fun minus(other: WorldPoint) = WorldPoint(x - other.x, y - other.y)
+}
+
+private fun Position.toWorld(): WorldPoint {
     val lat = lat.coerceIn(-MAX_LAT, MAX_LAT) * PI / 180
     val x = (lng + 180) / 360
     val y = (1 - ln(tan(lat) + 1 / cos(lat)) / PI) / 2
-    return Offset(x.toFloat(), y.toFloat())
+    return WorldPoint(x, y)
 }
 
-private fun Offset.toPosition(): Position {
+private fun WorldPoint.toPosition(): Position {
     val lng = x * 360.0 - 180
-    val lat = atan(sinh(PI * (1 - 2 * y.toDouble()))) * 180 / PI
+    val lat = atan(sinh(PI * (1 - 2 * y))) * 180 / PI
     return Position(lng, lat)
 }
 
@@ -139,15 +147,22 @@ private fun Offset.toPosition(): Position {
  * One raster layer of the map. [address] gives a tile's URL, or null when it cannot be had yet
  * (no Google session). Only layers whose terms allow it are kept on disk.
  */
-private class TileLayer(val folder: String, val cacheOnDisk: Boolean, val address: suspend (z: Int, x: Int, y: Int) -> String?)
+private class TileLayer(
+    val folder: String,
+    val cacheOnDisk: Boolean,
+    /** The deepest zoom the provider has imagery for; closer than that, its tiles are enlarged. */
+    val maxZoom: Int,
+    val address: suspend (z: Int, x: Int, y: Int) -> String?,
+)
 
 private const val ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services"
 
-private val ESRI_IMAGERY = TileLayer("imagery", cacheOnDisk = true) { z, x, y -> "$ESRI/World_Imagery/MapServer/tile/$z/$y/$x" }
-private val ESRI_LABELS = TileLayer("labels", cacheOnDisk = true) { z, x, y -> "$ESRI/Reference/World_Boundaries_and_Places/MapServer/tile/$z/$y/$x" }
+// Esri has imagery to zoom 18 over Romanian farmland; at 19 it serves a "Map data not yet available" tile.
+private val ESRI_IMAGERY = TileLayer("imagery", cacheOnDisk = true, maxZoom = 18) { z, x, y -> "$ESRI/World_Imagery/MapServer/tile/$z/$y/$x" }
+private val ESRI_LABELS = TileLayer("labels", cacheOnDisk = true, maxZoom = 18) { z, x, y -> "$ESRI/Reference/World_Boundaries_and_Places/MapServer/tile/$z/$y/$x" }
 
 /** Google's satellite imagery with roads and labels drawn in: the hybrid view of the Android app. */
-private val GOOGLE_HYBRID = TileLayer("google", cacheOnDisk = false) { z, x, y ->
+private val GOOGLE_HYBRID = TileLayer("google", cacheOnDisk = false, maxZoom = 20) { z, x, y ->
     GoogleTiles.session()?.let { "https://tile.googleapis.com/v1/2dtiles/$z/$x/$y?session=$it&key=${GoogleTiles.key}" }
 }
 
@@ -310,22 +325,30 @@ actual fun FieldMap(
     var size by remember { mutableStateOf(IntSize.Zero) }
 
     // World width in pixels at the current zoom, and the conversions between world and screen.
-    fun worldPx(z: Float = zoom) = TILE_DP * density * 2f.pow(z)
-    fun toScreen(world: Offset): Offset = (world - center) * worldPx() + Offset(size.width / 2f, size.height / 2f)
-    fun toWorld(screen: Offset): Offset = center + (screen - Offset(size.width / 2f, size.height / 2f)) / worldPx()
+    fun worldPx(z: Float = zoom): Double = TILE_DP * density * 2.0.pow(z.toDouble())
+    fun toScreen(world: WorldPoint): Offset {
+        val scale = worldPx()
+        return Offset(((world.x - center.x) * scale + size.width / 2.0).toFloat(), ((world.y - center.y) * scale + size.height / 2.0).toFloat())
+    }
+    /** A screen distance from the map's centre, as a world distance at zoom [z]. */
+    fun screenToWorld(fromCenter: Offset, z: Float = zoom): WorldPoint {
+        val scale = worldPx(z)
+        return WorldPoint(fromCenter.x / scale, fromCenter.y / scale)
+    }
+    fun toWorld(screen: Offset): WorldPoint = center + screenToWorld(screen - Offset(size.width / 2f, size.height / 2f))
 
-    fun clampCenter(c: Offset) = Offset(c.x.coerceIn(0f, 1f), c.y.coerceIn(0f, 1f))
+    fun clampCenter(c: WorldPoint) = WorldPoint(c.x.coerceIn(0.0, 1.0), c.y.coerceIn(0.0, 1.0))
     fun panBy(delta: Offset) {
-        center = clampCenter(center - delta / worldPx())
+        center = clampCenter(center - screenToWorld(delta))
     }
 
     /** Zooms while keeping the place under [anchor] (a screen point) where it is. */
     fun zoomAround(anchor: Offset, target: Float) {
         val next = target.coerceIn(MIN_ZOOM, MAX_ZOOM)
         val fromCenter = anchor - Offset(size.width / 2f, size.height / 2f)
-        val fixed = center + fromCenter / worldPx()
+        val fixed = center + screenToWorld(fromCenter)
         zoom = next
-        center = clampCenter(fixed - fromCenter / worldPx(next))
+        center = clampCenter(fixed - screenToWorld(fromCenter, next))
     }
 
     // Frames the given points, as Google Maps does with a 120 px padding.
@@ -338,12 +361,12 @@ actual fun FieldMap(
         val minY = world.minOf { it.y }
         val maxY = world.maxOf { it.y }
         val pad = 60 * density
-        val spanX = max(maxX - minX, 1e-7f)
-        val spanY = max(maxY - minY, 1e-7f)
+        val spanX = max(maxX - minX, 1e-9)
+        val spanY = max(maxY - minY, 1e-9)
         val zx = log2(max(size.width - 2 * pad, 1f) / (spanX * TILE_DP * density))
         val zy = log2(max(size.height - 2 * pad, 1f) / (spanY * TILE_DP * density))
-        zoom = min(min(zx, zy), 18f).coerceIn(MIN_ZOOM, MAX_ZOOM)
-        center = Offset((minX + maxX) / 2, (minY + maxY) / 2)
+        zoom = min(min(zx, zy), 18.0).toFloat().coerceIn(MIN_ZOOM, MAX_ZOOM)
+        center = WorldPoint((minX + maxX) / 2, (minY + maxY) / 2)
     }
 
     // Google's credits depend on the visible area: ask again once the map has stopped moving.
@@ -353,7 +376,7 @@ actual fun FieldMap(
             .debounce(600)
             .collect { (c, z, google) ->
                 if (!google) return@collect
-                val half = Offset(size.width / 2f, size.height / 2f) / worldPx(z)
+                val half = screenToWorld(Offset(size.width / 2f, size.height / 2f), z)
                 val northWest = (c - half).toPosition()
                 val southEast = (c + half).toPosition()
                 GoogleTiles.refreshCredits(floor(z).toInt(), northWest.lat, southEast.lat, southEast.lng, northWest.lng)
@@ -577,16 +600,17 @@ private fun ZoomButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
  * The visible tiles of one layer at the nearest whole zoom, scaled to the fractional zoom. A tile
  * that has not arrived yet is stood in for by the part of a lower-zoom tile that covers it.
  */
-private fun DrawScope.drawTiles(layer: TileLayer, center: Offset, zoom: Float, density: Float) {
+private fun DrawScope.drawTiles(layer: TileLayer, center: WorldPoint, zoom: Float, density: Float) {
     // Tiles are fetched at the screen's real resolution: on a 150 % display one zoom level deeper
     // than the map's zoom, so a tile pixel lands on a physical pixel instead of being stretched.
-    val effective = zoom + log2(density)
-    val z = floor(effective).toInt().coerceIn(0, MAX_ZOOM.toInt())
+    // Past the layer's deepest zoom, its last tiles are enlarged.
+    val effective = zoom + log2(density).toDouble()
+    val z = floor(effective).toInt().coerceIn(0, layer.maxZoom)
     val count = 1 shl z
-    val tilePx = TILE_DP * 2f.pow(effective - z)
+    val tilePx = TILE_DP * 2.0.pow(effective - z)
     val worldPx = tilePx * count
-    val originX = size.width / 2 - center.x * worldPx
-    val originY = size.height / 2 - center.y * worldPx
+    val originX = size.width / 2.0 - center.x * worldPx
+    val originY = size.height / 2.0 - center.y * worldPx
     val firstX = floor(-originX / tilePx).toInt()
     val lastX = floor((size.width - originX) / tilePx).toInt()
     val firstY = max(0, floor(-originY / tilePx).toInt())
