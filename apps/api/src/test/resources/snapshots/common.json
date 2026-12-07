@@ -250,6 +250,22 @@
       "message" : "Too many requests, please try again later.",
       "jsonBody" : false,
       "keys" : [ "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "anonim" ]
+    }, {
+      "name" : "DEVICE_STREAM",
+      "window" : 60,
+      "limit" : 120,
+      "testLimit" : 10000,
+      "message" : "Too many telemetry messages.",
+      "jsonBody" : false,
+      "keys" : [ "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "anonim" ]
+    }, {
+      "name" : "SATELLITE",
+      "window" : 60,
+      "limit" : 30,
+      "testLimit" : 10000,
+      "message" : "Too many satellite image requests. Try again shortly.",
+      "jsonBody" : true,
+      "keys" : [ "10.0.0.7", "10.0.0.8" ]
     } ],
     "CREDENTIALS" : [ {
       "status" : 200,

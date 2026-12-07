@@ -39,6 +39,7 @@ import ro.fermapp.app.data.SendResult
 import ro.fermapp.app.data.Sync
 import ro.fermapp.app.data.Toast
 import ro.fermapp.app.data.body
+import ro.fermapp.app.data.copilot.CopilotStore
 import ro.fermapp.app.data.errorMessage
 import ro.fermapp.app.data.rememberActions
 import ro.fermapp.app.data.rememberAuth
@@ -100,6 +101,7 @@ fun SettingsScreen(navigator: Navigator) {
                 val switched = AppJson.decodeFromJsonElement(SwitchFarmResult.serializer(), result.value)
                 val farm = session.farms?.firstOrNull { it.id == farmId } ?: return@launch
                 Auth.setSession(session.copy(farm = farm, role = switched.role, accessToken = switched.accessToken, refreshToken = switched.refreshToken))
+                CopilotStore.reset()
                 Queries.clear()
             } catch (error: Throwable) {
                 Toast.show("The farm could not be switched: ${errorMessage(error)}")
@@ -195,7 +197,7 @@ fun SettingsScreen(navigator: Navigator) {
                 Panel {
                     Field(fullName, { fullName = it }, "Name")
                     Field(email, { email = it }, "Email", keyboard = KeyboardType.Email)
-                    Field(password, { password = it }, "Initial password (for new accounts)", password = true)
+                    Field(password, { password = it }, "Password (initial for a new account, or the existing account's own)", password = true)
                     Choice(Role.entries.map { ChoiceOption(it, ROLE_LABELS.getValue(it.name)) }, role, { role = it }, "Role")
                     Button(
                         onClick = {

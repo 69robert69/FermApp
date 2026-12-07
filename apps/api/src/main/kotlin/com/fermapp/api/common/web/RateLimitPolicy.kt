@@ -21,6 +21,12 @@ enum class RateLimitPolicy(
 
     /** Sensor ingestion: 120 requests per minute per device key. */
     INGEST(Duration.ofMinutes(1), 120, "Too many requests, please try again later.", true),
+
+    /** Sensor telemetry over WebSocket or MQTT: 120 messages per minute per device, as over HTTP. */
+    DEVICE_STREAM(Duration.ofMinutes(1), 120, "Too many telemetry messages.", true),
+
+    /** Satellite imagery fetched from Sentinel Hub: 30 images per minute per user. */
+    SATELLITE(Duration.ofMinutes(1), 30, "Too many satellite image requests. Try again shortly.", false),
     ;
 
     fun window(): Duration = window

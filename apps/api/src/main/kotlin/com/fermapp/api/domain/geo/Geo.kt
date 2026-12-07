@@ -176,11 +176,22 @@ object Geo {
         return false
     }
 
+    const val MAX_RINGS = 50
+    const val MAX_RING_POINTS = 5000
+
     /** Returns the reason the polygon is invalid, or null if it is valid. */
     @JvmStatic
     fun validatePolygon(polygon: Polygon): String? {
         if (polygon.coordinates.isEmpty()) {
             return "The polygon has no outline."
+        }
+        // The self-intersection check is quadratic in the number of points, so the size
+        // limits of the drawing API apply to every polygon, imported ones included.
+        if (polygon.coordinates.size > MAX_RINGS) {
+            return "The polygon must have between 1 and $MAX_RINGS rings."
+        }
+        if (polygon.coordinates.any { it.size > MAX_RING_POINTS }) {
+            return "Each ring must have between 3 and $MAX_RING_POINTS points."
         }
         val closed = closeRing(polygon.coordinates[0])
         if (closed.size < 4) {

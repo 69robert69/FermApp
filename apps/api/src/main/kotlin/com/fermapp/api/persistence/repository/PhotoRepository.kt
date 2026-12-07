@@ -12,6 +12,8 @@ interface PhotoRepository : JpaRepository<Photo, UUID> {
 
     fun findByParcelIdOrderByCreatedAtDesc(parcelId: UUID, page: Pageable): List<Photo>
 
+    fun countByParcelId(parcelId: UUID): Long
+
     @Query("select ph from Photo ph join ph.parcel p where ph.id = :photoId and ph.parcelId = :parcelId and p.farmId = :farmId")
     fun findInFarm(@Param("farmId") farmId: UUID, @Param("parcelId") parcelId: UUID, @Param("photoId") photoId: UUID): Optional<Photo>
 }

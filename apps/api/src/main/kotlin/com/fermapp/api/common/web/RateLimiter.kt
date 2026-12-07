@@ -28,12 +28,8 @@ class RateLimiter(private val properties: AppProperties, private val mapper: Obj
     @Throws(IOException::class)
     fun allow(policy: RateLimitPolicy, request: HttpServletRequest, response: HttpServletResponse): Boolean {
         val now = System.currentTimeMillis()
-        val windowMs = policy.window().toMillis()
-        val key = policy.name + ":" + policy.keyOf(request)
-        val window = windows.compute(key) { _, current ->
-            if (current == null || current.resetAt <= now) Window(now + windowMs, AtomicInteger()) else current
-        }!!
-        val hits = window.hits.incrementAndGet()
+        val window = hit(policy, policy.keyOf(request), now)
+        val hits = window.hits.get()
         val limit = policy.limit(properties.isTest)
         val resetSeconds = Math.max(0L, Math.ceil((window.resetAt - now) / 1000.0).toLong())
 
@@ -54,6 +50,22 @@ class RateLimiter(private val properties: AppProperties, private val mapper: Obj
             response.writer.write(policy.message())
         }
         return false
+    }
+
+    /**
+     * Counts one use of [policy] for [key] outside an HTTP request (a socket or MQTT message,
+     * or a service call); returns false when the window is used up.
+     */
+    fun tryAcquire(policy: RateLimitPolicy, key: String): Boolean =
+        hit(policy, key, System.currentTimeMillis()).hits.get() <= policy.limit(properties.isTest)
+
+    private fun hit(policy: RateLimitPolicy, key: String, now: Long): Window {
+        val windowMs = policy.window().toMillis()
+        val window = windows.compute(policy.name + ":" + key) { _, current ->
+            if (current == null || current.resetAt <= now) Window(now + windowMs, AtomicInteger()) else current
+        }!!
+        window.hits.incrementAndGet()
+        return window
     }
 
     /** Drops expired windows so memory stays bounded. */

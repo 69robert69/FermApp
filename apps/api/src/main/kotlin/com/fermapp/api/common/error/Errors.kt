@@ -27,6 +27,10 @@ object Errors {
     @JvmStatic
     fun conflict(message: String) = ConflictException(message)
 
+    /** 429 RATE_LIMITED, for limits checked inside a handler. */
+    @JvmStatic
+    fun tooManyRequests(message: String) = TooManyRequestsException(message)
+
     @JvmStatic
     fun notConfigured(service: String) = ServiceNotConfiguredException(service)
 
@@ -48,6 +52,9 @@ object Errors {
 
     /** 404 NOT_FOUND, with the message "{what} was not found.". */
     class NotFoundException(what: String) : ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "$what was not found.")
+
+    /** 429 RATE_LIMITED: the caller used up a per-user budget. */
+    class TooManyRequestsException(message: String) : ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", message)
 
     /** 409 CONFLICT: the current state does not allow the operation. */
     class ConflictException(message: String) : ApiException(HttpStatus.CONFLICT, "CONFLICT", message)

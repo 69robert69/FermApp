@@ -110,7 +110,8 @@ class ParcelContextService(
         val economics: EconomicsInfo?,
     )
 
-    fun build(farmId: UUID, parcelId: UUID): ParcelContext? {
+    /** [includeEconomics] is false for an OPERATOR, who must not see the farm's costs and profit. */
+    fun build(farmId: UUID, parcelId: UUID, includeEconomics: Boolean = true): ParcelContext? {
         val parcel = parcels.findByIdAndFarmId(parcelId, farmId).orElse(null) ?: return null
         val list = seasons.findTop10ByParcelIdOrderByYearDesc(parcelId)
         val year = Times.currentLocalYear()
@@ -157,7 +158,7 @@ class ParcelContextService(
             },
             if (forecast == null || upcoming.isEmpty()) null else upcoming[0].windKmh(),
             tillageContext(parcel, current?.crop),
-            economicsContext(farmId, parcelId, year, parcel.tillageSystem),
+            if (includeEconomics) economicsContext(farmId, parcelId, year, parcel.tillageSystem) else null,
         )
     }
 

@@ -3,6 +3,7 @@ package ro.fermapp.app.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import ro.fermapp.app.data.copilot.CopilotStore
 import ro.fermapp.app.platform.SecureStore
 
 enum class AuthStatus { LOADING, SIGNED_OUT, SIGNED_IN }
@@ -40,6 +41,7 @@ object Auth {
         state.value = AuthState(AuthStatus.SIGNED_OUT)
         runCatching { SecureStore.remove(STORAGE_KEY) }
         runCatching { LocalStore.clear() }
+        runCatching { CopilotStore.reset() }
         Queries.clear()
     }
 }

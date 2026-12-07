@@ -11,6 +11,7 @@ import com.fermapp.api.domain.model.CropCode
 import com.fermapp.api.domain.model.IotDeviceKind
 import com.fermapp.api.domain.model.IotProtocol
 import com.fermapp.api.domain.model.MachineType
+import com.fermapp.api.domain.model.Role
 import com.fermapp.api.domain.model.SoilStatus
 import com.fermapp.api.domain.model.TaskPriority
 import com.fermapp.api.domain.model.TaskStatus
@@ -152,6 +153,10 @@ object Views {
         val createdAt: Instant?,
         val updatedAt: Instant?,
     ) {
+        /** An OPERATOR sees no farm finance, so the crop prices are left out for them. */
+        fun forRole(role: Role): CropSeasonView =
+            if (role == Role.OPERATOR) copy(expectedPricePerT = null, actualPricePerT = null) else this
+
         companion object {
             @JvmStatic
             fun of(s: CropSeason): CropSeasonView = CropSeasonView(

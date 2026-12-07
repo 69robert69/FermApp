@@ -3,7 +3,9 @@ package com.fermapp.api.realtime
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fermapp.api.common.error.ApiException
+import com.fermapp.api.persistence.repository.FarmMembershipRepository
 import com.fermapp.api.realtime.TelemetryIngestor.DeviceIdentity
+import com.fermapp.api.security.AuthContext
 import com.fermapp.api.security.JwtService
 import java.io.IOException
 import java.util.UUID
@@ -11,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.socket.CloseStatus
@@ -35,6 +38,7 @@ class SocketIoHandler(
     private val jwtService: JwtService,
     private val hub: RealtimeHub,
     private val telemetry: TelemetryIngestor,
+    private val memberships: FarmMembershipRepository,
 ) : TextWebSocketHandler() {
 
     private class Connection(
@@ -43,8 +47,15 @@ class SocketIoHandler(
         val namespaces: MutableMap<String, Any>,
         val heartbeat: ScheduledFuture<*>,
     ) {
+        val openedAt: Long = System.currentTimeMillis()
+        val failedConnects = AtomicInteger()
+
         @Volatile
         var lastPong: Long = System.currentTimeMillis()
+
+        /** The access token the default namespace joined with; re-checked on every heartbeat. */
+        @Volatile
+        var token: String? = null
     }
 
     /** A parsed Socket.IO packet: type, namespace, optional acknowledgement id and JSON data. */
@@ -73,9 +84,19 @@ class SocketIoHandler(
     private fun ping(id: String) {
         val connection = connections[id] ?: return
         try {
-            if (System.currentTimeMillis() - connection.lastPong > PING_INTERVAL_MS + PING_TIMEOUT_MS) {
+            val now = System.currentTimeMillis()
+            if (now - connection.lastPong > PING_INTERVAL_MS + PING_TIMEOUT_MS) {
                 connection.session.close(CloseStatus.GOING_AWAY)
                 return
+            }
+            // A socket that never joins a namespace holds a connection for nothing.
+            if (connection.namespaces.isEmpty() && now - connection.openedAt > CONNECT_TIMEOUT_MS) {
+                connection.session.close(CloseStatus.POLICY_VIOLATION)
+                return
+            }
+            if (connection.namespaces["/"] != null) {
+                // The database check runs off the shared heartbeat thread.
+                Thread.ofVirtual().start { revalidate(connection) }
             }
             connection.session.sendMessage(TextMessage("2"))
         } catch (error: IOException) {
@@ -84,6 +105,35 @@ class SocketIoHandler(
             log.debug("Ping failed: {}", error.message)
         }
     }
+
+    /**
+     * Closes an app socket whose token has expired, or whose user was removed from the farm or
+     * given another role, so farm events stop reaching them; the client reconnects with a fresh token.
+     */
+    private fun revalidate(connection: Connection) {
+        val joined = connection.namespaces["/"] as? AuthContext ?: return
+        val stillValid = try {
+            val context = jwtService.verify(connection.token ?: "")
+            context == joined && isCurrentMember(context)
+        } catch (error: ApiException) {
+            false
+        } catch (error: RuntimeException) {
+            log.debug("Socket revalidation failed: {}", error.message)
+            return
+        }
+        if (!stillValid) {
+            hub.leaveAll(connection.session)
+            connection.namespaces.remove("/")
+            try {
+                connection.session.close(CloseStatus.POLICY_VIOLATION)
+            } catch (error: IOException) {
+                log.debug("Socket close failed: {}", error.message)
+            }
+        }
+    }
+
+    private fun isCurrentMember(context: AuthContext): Boolean =
+        memberships.findByFarmIdAndUserId(context.farmId, context.userId).map { it.role == context.role }.orElse(false)
 
     override fun handleTextMessage(raw: WebSocketSession, message: TextMessage) {
         val connection = connections[raw.id]
@@ -133,6 +183,14 @@ class SocketIoHandler(
 
     private fun connectError(connection: Connection, namespace: String, reason: String) {
         send(connection, "44" + prefix(namespace) + mapper.writeValueAsString(mapOf("message" to reason)))
+        // Each failed CONNECT costs a token check or a database lookup: stop guessing early.
+        if (connection.failedConnects.incrementAndGet() >= MAX_FAILED_CONNECTS) {
+            try {
+                connection.session.close(CloseStatus.POLICY_VIOLATION)
+            } catch (error: IOException) {
+                log.debug("Socket close failed: {}", error.message)
+            }
+        }
     }
 
     private fun handleSocketPacket(connection: Connection, text: String) {
@@ -155,7 +213,15 @@ class SocketIoHandler(
         when (packet.namespace) {
             "/" -> {
                 try {
-                    val context = jwtService.verify(auth.path("token").asText(""))
+                    val token = auth.path("token").asText("")
+                    val context = jwtService.verify(token)
+                    // A token issued before a removal or role change is refused, so the
+                    // client renews it and joins with its current role.
+                    if (!isCurrentMember(context)) {
+                        connectError(connection, "/", "UNAUTHORIZED")
+                        return
+                    }
+                    connection.token = token
                     hub.join(connection.session, RealtimeHub.farmRoom(context.farmId))
                     hub.join(connection.session, RealtimeHub.userRoom(context.userId))
                     connection.namespaces["/"] = context
@@ -195,11 +261,10 @@ class SocketIoHandler(
         }
         val payload = if (data.size() > 1) data.get(1) else null
         val result: Map<String, Any> = try {
-            val accepted = telemetry.ingest(device, payload)
-            if (accepted.isPresent) {
-                mapOf("ok" to true, "accepted" to accepted.asInt)
+            if (!telemetry.allowStream(device)) {
+                mapOf("ok" to false, "error" to "RATE_LIMITED")
             } else {
-                mapOf("ok" to false, "error" to "INVALID_PAYLOAD")
+                ingestPayload(device, payload)
             }
         } catch (error: RuntimeException) {
             log.error("WebSocket telemetry failed", error)
@@ -209,6 +274,15 @@ class SocketIoHandler(
             val args = mapper.createArrayNode()
             args.add(mapper.valueToTree<JsonNode>(result))
             send(connection, "43" + prefix(IOT) + packet.ackId + mapper.writeValueAsString(args))
+        }
+    }
+
+    private fun ingestPayload(device: DeviceIdentity, payload: JsonNode?): Map<String, Any> {
+        val accepted = telemetry.ingest(device, payload)
+        return if (accepted.isPresent) {
+            mapOf("ok" to true, "accepted" to accepted.asInt)
+        } else {
+            mapOf("ok" to false, "error" to "INVALID_PAYLOAD")
         }
     }
 
@@ -233,6 +307,8 @@ class SocketIoHandler(
         const val PING_TIMEOUT_MS = 20_000L
         const val MAX_PAYLOAD = 1_000_000
         const val IOT = "/iot"
+        const val CONNECT_TIMEOUT_MS = 30_000L
+        const val MAX_FAILED_CONNECTS = 5
 
         fun newSid(): String = UUID.randomUUID().toString().replace("-", "")
     }

@@ -271,7 +271,10 @@ class WorkController(
             throw Errors.conflict("The operation is not paused.")
         }
         val now = Times.now()
-        works.resume(id, now.toEpochMilli() - pausedAt.toEpochMilli(), now)
+        // The status check above can race a concurrent complete or cancel; the update re-checks it.
+        if (works.resume(id, now.toEpochMilli() - pausedAt.toEpochMilli(), now) == 0) {
+            throw Errors.conflict("The operation is not paused.")
+        }
         return ApiResponse.ok(service.publish(id))
     }
 

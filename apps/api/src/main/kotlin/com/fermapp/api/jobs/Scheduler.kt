@@ -19,6 +19,7 @@ import com.fermapp.api.persistence.entity.IrrigationRun
 import com.fermapp.api.persistence.entity.Task
 import com.fermapp.api.persistence.entity.WorkSession
 import com.fermapp.api.persistence.repository.IdempotencyRecordRepository
+import com.fermapp.api.persistence.repository.IotReadingRepository
 import com.fermapp.api.persistence.repository.IrrigationRunRepository
 import com.fermapp.api.persistence.repository.MachineLocationRepository
 import com.fermapp.api.persistence.repository.ParcelRepository
@@ -49,6 +50,7 @@ class Scheduler(
     private val parcels: ParcelRepository,
     private val idempotency: IdempotencyRecordRepository,
     private val locations: MachineLocationRepository,
+    private val readings: IotReadingRepository,
     private val workService: WorkService,
     private val irrigationService: IrrigationService,
     private val notifications: NotificationService,
@@ -183,6 +185,10 @@ class Scheduler(
             idempotency.deleteOlderThan(Instant.now().minusMillis(IDEMPOTENCY_RETENTION_MS))
             locations.deleteOlderThan(Instant.now().minusMillis(LOCATION_RETENTION_MS))
         }
+        // Sensor readings would otherwise grow without bound; the app shows recent values only.
+        tx.executeWithoutResult {
+            readings.deleteOlderThan(Instant.now().minusMillis(IOT_READING_RETENTION_MS))
+        }
     }
 
     private companion object {
@@ -193,5 +199,6 @@ class Scheduler(
         const val SOIL_RETRY_INTERVAL_MS = 6 * 3_600_000L
         const val IDEMPOTENCY_RETENTION_MS = 7 * Times.DAY_MS
         const val LOCATION_RETENTION_MS = 30 * Times.DAY_MS
+        const val IOT_READING_RETENTION_MS = 180 * Times.DAY_MS
     }
 }

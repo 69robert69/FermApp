@@ -22,7 +22,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.max
-import kotlin.math.min
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
@@ -98,6 +97,9 @@ class GeoIo(private val mapper: ObjectMapper) {
         }
         val parcels = mutableListOf<ImportedParcel>()
         val problems = mutableListOf<ImportProblem>()
+        // A MultiPolygon or GeometryCollection turns one feature into many parcels, so the
+        // limit counts polygon parts, not features.
+        var parts = 0
         features.forEachIndexed { index, feature ->
             val properties: JsonNode = if (feature.path("properties").isObject) feature.get("properties") else mapper.createObjectNode()
             val baseName = pick(properties, NAME_ALIASES) ?: ("Imported parcel " + (index + 1))
@@ -110,6 +112,10 @@ class GeoIo(private val mapper: ObjectMapper) {
             if (polygons.isEmpty()) {
                 problems += ImportProblem(index, baseName, "The element does not contain a polygon.")
                 return@forEachIndexed
+            }
+            parts += polygons.size
+            if (parts > MAX_FEATURES) {
+                throw Errors.badRequest("The file exceeds the limit of $MAX_FEATURES parcels.")
             }
             polygons.forEachIndexed { part, polygon ->
                 val suffix = if (polygons.size > 1) " (" + (part + 1) + ")" else ""
@@ -318,6 +324,7 @@ class GeoIo(private val mapper: ObjectMapper) {
     /** Reads every layer of a zipped shapefile, reprojecting to WGS84 when the .prj says otherwise. */
     private fun parseShapefileZip(zip: ZipFile): List<JsonNode> {
         val directory = Files.createTempDirectory("fermapp-shp")
+        val budget = ArchiveBudget()
         try {
             val layers = LinkedHashMap<String, Path>()
             for (entry in zip.entries.toList()) {
@@ -332,7 +339,7 @@ class GeoIo(private val mapper: ObjectMapper) {
                 if (!target.startsWith(directory)) {
                     continue
                 }
-                Files.write(target, read(zip, entry))
+                Files.write(target, read(zip, entry, budget))
                 if (fileName.lowercase().endsWith(".shp")) {
                     layers[fileName.substring(0, fileName.length - 4)] = target
                 }
@@ -409,7 +416,7 @@ class GeoIo(private val mapper: ObjectMapper) {
                 "kmz" -> openArchive(buffer).use { zip ->
                     val entry = zip.entries.toList().firstOrNull { it.name.lowercase().endsWith(".kml") }
                         ?: throw Errors.badRequest("The KMZ archive does not contain a KML file.")
-                    parseKml(read(zip, entry))
+                    parseKml(read(zip, entry, ArchiveBudget()))
                 }
                 // LPIS files can come as GeoJSON or as a Shapefile archive (including Stereo 70, via .prj).
                 "shp", "lpis" -> if (buffer.isNotEmpty() && buffer[0] == 0x7b.toByte()) {
@@ -577,7 +584,7 @@ class GeoIo(private val mapper: ObjectMapper) {
         val IMPORT_FORMATS: List<String> = listOf("geojson", "kml", "kmz", "shp", "lpis")
 
         private const val MAX_ARCHIVE_ENTRIES = 50
-        private const val MAX_UNCOMPRESSED_BYTES = 200L * 1024 * 1024
+        private const val MAX_UNCOMPRESSED_BYTES = 50L * 1024 * 1024
         private const val MAX_FEATURES = 2000
 
         /** The .prj that shp-write wrote next to every exported shapefile. */
@@ -690,8 +697,20 @@ class GeoIo(private val mapper: ObjectMapper) {
             return zip
         }
 
-        private fun read(zip: ZipFile, entry: ZipArchiveEntry): ByteArray =
-            zip.getInputStream(entry).use { it.readNBytes(min(MAX_UNCOMPRESSED_BYTES, (Int.MAX_VALUE - 8).toLong()).toInt()) }
+        /**
+         * The bytes left to inflate from one archive. The sizes an archive declares can be
+         * false, so the limit is enforced on the bytes actually read, across all its entries.
+         */
+        private class ArchiveBudget(var remaining: Long = MAX_UNCOMPRESSED_BYTES)
+
+        private fun read(zip: ZipFile, entry: ZipArchiveEntry, budget: ArchiveBudget): ByteArray {
+            val bytes = zip.getInputStream(entry).use { it.readNBytes((budget.remaining + 1).toInt()) }
+            if (bytes.size > budget.remaining) {
+                throw Errors.badRequest("The archive is too large after extraction.")
+            }
+            budget.remaining -= bytes.size
+            return bytes
+        }
 
         private fun deleteTree(directory: Path) {
             Files.walk(directory).use { files -> files.sorted(Comparator.reverseOrder()).forEach { it.toFile().delete() } }

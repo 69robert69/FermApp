@@ -32,6 +32,7 @@ import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
 
 /**
  * Demo data for local development (prisma/seed.ts). It runs when SEED_DEMO_DATA=true, never in
@@ -59,7 +60,9 @@ class DemoDataSeeder(
             return
         }
         check(!properties.isProduction) { "Demo data is not loaded in production." }
-        if (users.existsByEmail(DEMO_EMAIL)) {
+        val existing = users.findByEmail(DEMO_EMAIL).orElse(null)
+        if (existing != null) {
+            demoteSharedAccount(existing.id)
             log.info("Demo data already exists.")
             return
         }
@@ -78,7 +81,9 @@ class DemoDataSeeder(
         val membership = FarmMembership()
         membership.farmId = farm.id
         membership.userId = admin.id
-        membership.role = Role.ADMIN
+        // The demo credentials are public, so the shared account must not manage the team:
+        // as ADMIN it could remove or demote anyone else who joined the demo farm.
+        membership.role = DEMO_ROLE
         memberships.save(membership)
 
         val demo = listOf(
@@ -134,13 +139,25 @@ class DemoDataSeeder(
         task.assigneeId = admin.id
         tasks.save(task)
 
-        log.info("Demo account: {} / {}", DEMO_EMAIL, DEMO_PASSWORD)
+        log.info("Demo account created: {}", DEMO_EMAIL)
+    }
+
+    /** Earlier versions seeded the shared demo account as ADMIN; lower it on every start. */
+    private fun demoteSharedAccount(userId: UUID) {
+        memberships.findWithFarmByUser(userId)
+            .filter { it.role == Role.ADMIN }
+            .forEach {
+                it.role = DEMO_ROLE
+                memberships.save(it)
+                log.info("Demo account lowered from ADMIN to {} on farm {}.", DEMO_ROLE, it.farmId)
+            }
     }
 
     private companion object {
         val log = LoggerFactory.getLogger(DemoDataSeeder::class.java)
         const val DEMO_EMAIL = "demo@fermapp.local"
         const val DEMO_PASSWORD = "FermApp-demo-2026"
+        val DEMO_ROLE = Role.FARM_MANAGER
 
         fun rectangle(lng: Double, lat: Double, width: Double, height: Double): Polygon = Polygon.of(
             listOf(

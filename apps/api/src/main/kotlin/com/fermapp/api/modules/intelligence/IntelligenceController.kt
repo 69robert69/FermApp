@@ -241,6 +241,10 @@ class IntelligenceController(
         if (file.size > MAX_PHOTO_BYTES) {
             throw Errors.badRequest("The photo exceeds the 10 MB limit.")
         }
+        // Bounds the disk a single member can fill: at most MAX_PHOTOS_PER_PARCEL x 10 MB per parcel.
+        if (photos.countByParcelId(id) >= MAX_PHOTOS_PER_PARCEL) {
+            throw Errors.badRequest("The parcel already has $MAX_PHOTOS_PER_PARCEL photos. Delete some before adding more.")
+        }
         val content = file.bytes
         val type = FileStorage.detectImageType(content) ?: throw Errors.badRequest("The file must be a JPEG, PNG, WEBP or HEIC image.")
         val storageKey = storage.save("parcels/$id", type.extension, content)
@@ -329,6 +333,7 @@ class IntelligenceController(
 
     private companion object {
         const val MAX_PHOTO_BYTES = 10L * 1024 * 1024
+        const val MAX_PHOTOS_PER_PARCEL = 200
 
         fun row(section: String, indicator: String, value: Any?): Map<String, Any?> = linkedMapOf(
             "section" to section,

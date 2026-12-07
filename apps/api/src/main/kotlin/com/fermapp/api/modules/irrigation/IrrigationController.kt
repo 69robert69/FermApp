@@ -169,7 +169,10 @@ class IrrigationController(
             throw Errors.conflict("The irrigation is not paused.")
         }
         val now = Times.now()
-        runs.resume(id, now.toEpochMilli() - pausedAt.toEpochMilli(), now)
+        // The status check above can race a concurrent complete or cancel; the update re-checks it.
+        if (runs.resume(id, now.toEpochMilli() - pausedAt.toEpochMilli(), now) == 0) {
+            throw Errors.conflict("The irrigation is not paused.")
+        }
         return ApiResponse.ok(service.publish(id))
     }
 

@@ -122,6 +122,13 @@ object CopilotStore {
     }
 
     fun clear() = store.update { it.copy(messages = emptyList(), memory = EMPTY_MEMORY) }
+
+    /**
+     * Forgets everything tied to the signed-in user and farm (the chat, the memory and the
+     * action log with its undo data) and keeps only the automation preference. Called on
+     * sign-out and on a farm switch, so the next user or farm never sees the previous one's data.
+     */
+    fun reset() = store.update { CopilotState(mode = it.mode) }
 }
 
 fun nowIso(): String = Clock.System.now().toString()

@@ -5,6 +5,8 @@ import com.fermapp.api.common.error.Errors
 import com.fermapp.api.common.util.Concurrency
 import com.fermapp.api.common.util.Times
 import com.fermapp.api.common.web.ApiResponse
+import com.fermapp.api.common.web.RateLimitPolicy
+import com.fermapp.api.common.web.RateLimiter
 import com.fermapp.api.domain.crops.CropRules
 import com.fermapp.api.domain.crops.CropRules.VegetationHealth
 import com.fermapp.api.integrations.SentinelClient
@@ -42,6 +44,7 @@ class SatelliteController(
     private val access: AccessGuard,
     private val observations: SatelliteObservationRepository,
     private val sentinel: SentinelClient,
+    private val limiter: RateLimiter,
 ) {
 
     @JvmRecord
@@ -94,6 +97,7 @@ class SatelliteController(
         if (!sentinel.isConfigured()) {
             throw Errors.notConfigured("The satellite imagery service")
         }
+        requireSentinelBudget(auth)
         val days = body?.days ?: 60
         val to = Instant.now()
         val from = to.minusMillis(days * Times.DAY_MS)
@@ -152,8 +156,16 @@ class SatelliteController(
         @RequestParam(defaultValue = "NDVI") @Pattern(regexp = "NDVI|NDRE") index: String,
     ): ResponseEntity<ByteArray> {
         val parcel = access.requireParcel(auth.farmId, id)
+        requireSentinelBudget(auth)
         val image = sentinel.fetchIndexImage(parcel.geometry, date, index)
         return ApiResponse.file(image, "image/png", "$index-$date.png", true)
+    }
+
+    /** Every call is a paid Sentinel Hub request, so each user gets a small budget per minute. */
+    private fun requireSentinelBudget(auth: AuthContext) {
+        if (!limiter.tryAcquire(RateLimitPolicy.SATELLITE, auth.userId.toString())) {
+            throw Errors.tooManyRequests(RateLimitPolicy.SATELLITE.message())
+        }
     }
 
     private companion object {

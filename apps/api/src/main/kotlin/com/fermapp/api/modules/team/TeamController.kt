@@ -90,7 +90,7 @@ class TeamController(
 
     @PostMapping
     @Access(AccessGroup.ADMIN)
-    @Operation(summary = "Add a member. A password is required only for new accounts.")
+    @Operation(summary = "Add a member. New accounts get the given password; an existing account is added only with its own password.")
     @Transactional
     fun add(auth: AuthContext, @Valid @RequestBody body: AddMemberRequest): ResponseEntity<ApiResponse<Member>> {
         var user = users.findByEmail(body.email!!).orElse(null)
@@ -103,6 +103,10 @@ class TeamController(
             user.fullName = body.fullName!!
             user.passwordHash = passwords.hash(body.password)
             users.save(user)
+        } else if (body.password == null || !passwords.matches(body.password, user.passwordHash)) {
+            // Attaching someone's existing account to another farm needs their consent: here,
+            // their own password. Without it any registered admin could pull accounts in.
+            throw Errors.badRequest("This email already has an account. Enter that account's password to add it.")
         }
         if (memberships.findByFarmIdAndUserId(auth.farmId, user.id).isPresent) {
             throw Errors.conflict("The user is already part of the farm.")

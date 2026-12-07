@@ -159,7 +159,7 @@ class CropController(
     fun history(auth: AuthContext, @PathVariable id: UUID): ResponseEntity<ApiResponse<List<CropSeasonView>>> {
         access.requireParcel(auth.farmId, id)
         return ApiResponse.ok(
-            seasons.findByParcelIdAndYearGreaterThanEqualOrderByYearDesc(id, Times.currentLocalYear() - 10).map { CropSeasonView.of(it) },
+            seasons.findByParcelIdAndYearGreaterThanEqualOrderByYearDesc(id, Times.currentLocalYear() - 10).map { CropSeasonView.of(it).forRole(auth.role) },
         )
     }
 

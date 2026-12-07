@@ -63,12 +63,19 @@ interface WorkSessionRepository : JpaRepository<WorkSession, UUID>, JpaSpecifica
     @Query("""
             update WorkSession w set w.status = :target, w.pausedAt = null,
                 w.pausedMs = w.pausedMs + :pausedFor, w.updatedAt = :now
-            where w.id = :id
+            where w.id = :id and w.status = :current
             """)
-    fun setResumed(@Param("id") id: UUID, @Param("pausedFor") pausedFor: Long, @Param("now") now: Instant, @Param("target") target: RunStatus): Int
+    fun setResumed(
+        @Param("id") id: UUID,
+        @Param("pausedFor") pausedFor: Long,
+        @Param("now") now: Instant,
+        @Param("target") target: RunStatus,
+        @Param("current") current: RunStatus,
+    ): Int
 
     /** Resumes the operation and adds the pause to the paused time. */
-    fun resume(id: UUID, pausedFor: Long, now: Instant): Int = setResumed(id, pausedFor, now, RunStatus.RUNNING)
+    /** 0 when it was no longer paused (completed, cancelled or resumed meanwhile). */
+    fun resume(id: UUID, pausedFor: Long, now: Instant): Int = setResumed(id, pausedFor, now, RunStatus.RUNNING, RunStatus.PAUSED)
 
     @Transactional
     @Modifying

@@ -11,6 +11,7 @@ import com.fermapp.api.common.web.ApiResponse
 import com.fermapp.api.common.web.RateLimitPolicy
 import com.fermapp.api.common.web.RateLimited
 import com.fermapp.api.domain.model.AiRole
+import com.fermapp.api.domain.model.Role
 import com.fermapp.api.integrations.AnthropicAssistantClient
 import com.fermapp.api.integrations.AnthropicAssistantClient.Turn
 import com.fermapp.api.modules.ai.ParcelContextService.ParcelContext
@@ -97,7 +98,7 @@ class AiController(
 
         val loaded = Concurrency.both<List<AiMessage>, ParcelContext?>(
             { messages.findByConversationIdOrderByCreatedAtDesc(conversationId, PageRequest.of(0, HISTORY_MESSAGES)) },
-            { parcelId?.let { contexts.build(auth.farmId, it) } },
+            { parcelId?.let { contexts.build(auth.farmId, it, includeEconomics = auth.role != Role.OPERATOR) } },
         )
         val recent = loaded.first.reversed()
         val context = loaded.second

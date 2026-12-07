@@ -132,7 +132,7 @@ class DashboardController(
                 (if (since == null) parcels.findByFarmId(farmId) else parcels.findByFarmIdAndUpdatedAtGreaterThanEqual(farmId, since))
                     .map { ParcelView.of(it) },
                 (if (since == null) seasons.findByFarm(farmId) else seasons.findByFarmSince(farmId, since))
-                    .map { CropSeasonView.of(it) },
+                    .map { CropSeasonView.of(it).forRole(auth.role) },
                 (if (since == null) machines.findByFarmId(farmId) else machines.findByFarmIdAndUpdatedAtGreaterThanEqual(farmId, since))
                     .map { MachineView.of(it) },
                 (if (since == null) tasks.findByFarmId(farmId) else tasks.findByFarmIdAndUpdatedAtGreaterThanEqual(farmId, since))

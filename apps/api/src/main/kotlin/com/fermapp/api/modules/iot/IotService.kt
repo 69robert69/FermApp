@@ -1,5 +1,7 @@
 package com.fermapp.api.modules.iot
 
+import com.fermapp.api.common.web.RateLimitPolicy
+import com.fermapp.api.common.web.RateLimiter
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -29,6 +31,7 @@ class IotService(
     private val realtime: RealtimeHub,
     private val validator: Validator,
     private val mapper: ObjectMapper,
+    private val limiter: RateLimiter,
 ) : TelemetryIngestor {
 
     /** A sensor reading; [recordedAt] defaults to the moment it is received. */
@@ -62,12 +65,19 @@ class IotService(
         return try {
             val telemetry = mapper.convertValue(payload, Telemetry::class.java)
             val readings = telemetry.readings
-            val finite = readings != null && readings.all { reading -> reading?.value == null || reading.value.isFinite() }
+            // A reading dated far in the future would also escape the retention clean-up.
+            val latest = Times.now().plusMillis(Times.DAY_MS)
+            val finite = readings != null && readings.all { reading ->
+                (reading?.value == null || reading.value.isFinite()) && (reading?.recordedAt == null || !reading.recordedAt.isAfter(latest))
+            }
             if (finite && validator.validate(telemetry).isEmpty()) telemetry else null
         } catch (error: IllegalArgumentException) {
             null
         }
     }
+
+    override fun allowStream(device: DeviceIdentity): Boolean =
+        limiter.tryAcquire(RateLimitPolicy.DEVICE_STREAM, device.id.toString())
 
     override fun ingest(device: DeviceIdentity, payload: JsonNode?): OptionalInt {
         val telemetry = parse(payload)
@@ -80,6 +90,10 @@ class IotService(
         val batch = mutableListOf<Array<Any?>>()
         for (reading in telemetry.readings.orEmpty()) {
             val recordedAt = reading.recordedAt ?: now
+            if (recordedAt.isAfter(now.plusMillis(Times.DAY_MS))) {
+                // Dated far ahead it would escape the retention clean-up; such a reading is not stored.
+                continue
+            }
             val row = linkedMapOf<String, Any?>("deviceId" to device.id, "metric" to reading.metric, "value" to reading.value)
             if (reading.unit != null) {
                 row["unit"] = reading.unit

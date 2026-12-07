@@ -1,7 +1,9 @@
 # Every setting reads the same environment variable as the TypeScript server did.
 server:
   port: ${PORT:4000}
-  forward-headers-strategy: framework
+  # native: Tomcat honours X-Forwarded-For only from internal proxy addresses, so a client
+  # cannot pick its own address (and rate-limit bucket) by sending the header itself.
+  forward-headers-strategy: native
   compression:
     enabled: true
     mime-types: application/json,application/geo+json,text/plain,text/html,application/xml

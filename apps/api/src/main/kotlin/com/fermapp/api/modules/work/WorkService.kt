@@ -47,8 +47,11 @@ class WorkService(
      * A finished operation carries out the task planned for it: the earliest open task of the
      * matching type on the parcel, due by a few days later.
      */
-    private fun completeLinkedTask(farmId: UUID, parcelId: UUID, workType: String, now: Instant) {
+    private fun completeLinkedTask(farmId: UUID, parcelId: UUID, operatorId: UUID?, workType: String, now: Instant) {
+        // Only a task the operator may close themselves: unassigned, or assigned to them. An
+        // OPERATOR must not be able to mark someone else's task DONE by finishing a work session.
         val open = tasks.findByFarmIdAndParcelIdAndStatusNot(farmId, parcelId, TaskStatus.DONE)
+            .filter { it.assigneeId == null || it.assigneeId == operatorId }
         val match = FieldStatusRules.taskForFinishedWork(open, workType, now).orElse(null) ?: return
         val updated = tx.execute {
             val task = tasks.findById(match.id).orElseThrow { Errors.recordNotFound() }
@@ -90,7 +93,7 @@ class WorkService(
         }
         val completed = view(workId, now)
         realtime.emitToFarm(snapshot.farmId, RealtimeEvent.WORK_UPDATED, completed)
-        completeLinkedTask(snapshot.farmId, snapshot.parcelId, snapshot.type, now)
+        completeLinkedTask(snapshot.farmId, snapshot.parcelId, snapshot.operatorId, snapshot.type, now)
 
         // The operator comes first; a missing operator stays in the set, as before.
         val recipients = LinkedHashSet<UUID?>()

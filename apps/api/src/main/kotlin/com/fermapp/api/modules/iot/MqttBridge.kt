@@ -80,7 +80,9 @@ class MqttBridge(
             val message = mapper.readTree(payload)
             val device = iot.authenticate(message.path("deviceKey").asText(""))
             val telemetry = iot.parse(message)
-            if (device != null && telemetry != null) {
+            if (device != null && !iot.allowStream(device)) {
+                log.warn("MQTT message dropped: device {} is over its rate limit", device.id)
+            } else if (device != null && telemetry != null) {
                 iot.ingest(device, telemetry)
             } else {
                 log.warn("MQTT message rejected")

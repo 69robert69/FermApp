@@ -6,6 +6,7 @@ import com.fermapp.api.common.util.Text
 import com.fermapp.api.common.util.Times
 import com.fermapp.api.domain.geo.Geo
 import com.fermapp.api.domain.geo.Geo.Polygon
+import com.fermapp.api.domain.model.Role
 import com.fermapp.api.domain.tillage.Tillage
 import com.fermapp.api.domain.tillage.Tillage.TillageHistoryEntry
 import com.fermapp.api.domain.tillage.Tillage.TillageSystem
@@ -65,7 +66,15 @@ class ParcelService(
     }
 
     /** The data required to create a parcel; the technology chosen at creation is also the first entry of its history. */
+    /** Refuses to go past [MAX_PARCELS_PER_FARM]: each parcel costs storage and background soil and weather work. */
+    fun requireRoomForParcels(farmId: UUID, adding: Int) {
+        if (parcels.countByFarmId(farmId) + adding > MAX_PARCELS_PER_FARM) {
+            throw Errors.badRequest("A farm can have at most $MAX_PARCELS_PER_FARM parcels.")
+        }
+    }
+
     fun newParcel(farmId: UUID, draft: ParcelDraft): Parcel {
+        requireRoomForParcels(farmId, 1)
         val parcel = Parcel()
         parcel.farmId = farmId
         parcel.name = draft.name!!
@@ -127,6 +136,7 @@ class ParcelService(
         if (dryRun) {
             return ImportResponse(true, preview, result.problems, 0)
         }
+        requireRoomForParcels(farmId, result.parcels.size)
         val existing = parcels.findByFarmId(farmId)
         val usedCodes = existing.map { it.code }.toHashSet()
         var sequence = existing.size.toLong()
@@ -170,11 +180,11 @@ class ParcelService(
     }
 
     @Transactional(readOnly = true)
-    fun detail(farmId: UUID, id: UUID): ParcelDetail {
+    fun detail(farmId: UUID, id: UUID, role: Role): ParcelDetail {
         val parcel = access.requireParcel(farmId, id)
         return ParcelDetail(
             ParcelView.of(parcel),
-            seasons.findTop10ByParcelIdOrderByYearDesc(id).map { CropSeasonView.raw(it) },
+            seasons.findTop10ByParcelIdOrderByYearDesc(id).map { CropSeasonView.raw(it).forRole(role) },
             SoilProfileView.of(soilProfiles.findByParcelId(id).orElse(null)),
             satellite.findByParcelIdOrderByDateDesc(id, PageRequest.of(0, 1)).map { SatelliteView.of(it) },
         )
@@ -218,4 +228,8 @@ class ParcelService(
     }
 
     fun require(farmId: UUID, id: UUID): Parcel = parcels.findByIdAndFarmId(id, farmId).orElseThrow { Errors.notFound("Parcel") }
+
+    companion object {
+        const val MAX_PARCELS_PER_FARM = 1000
+    }
 }

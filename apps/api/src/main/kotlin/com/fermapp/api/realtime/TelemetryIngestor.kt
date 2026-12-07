@@ -17,6 +17,9 @@ interface TelemetryIngestor {
      */
     fun ingest(device: DeviceIdentity, payload: JsonNode?): OptionalInt
 
+    /** Counts one streamed telemetry message; false when the device is over its rate limit. */
+    fun allowStream(device: DeviceIdentity): Boolean
+
     @JvmRecord
     data class DeviceIdentity(val id: UUID, val farmId: UUID)
 }

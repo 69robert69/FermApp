@@ -1,5 +1,6 @@
 package com.fermapp.api.modules.auth
 
+import com.fermapp.api.persistence.repository.FarmMembershipRepository
 import com.fermapp.api.common.web.IdempotencyService
 import com.fermapp.api.common.web.RateLimiter
 import com.fermapp.api.config.AppProperties
@@ -60,6 +61,10 @@ class AuthControllerTest {
 
     @MockitoBean
     private lateinit var idempotencyService: IdempotencyService
+
+    // The access interceptor re-reads the membership on protected routes.
+    @MockitoBean
+    private lateinit var memberships: FarmMembershipRepository
 
     @Test
     fun `login returns the session inside data`() {

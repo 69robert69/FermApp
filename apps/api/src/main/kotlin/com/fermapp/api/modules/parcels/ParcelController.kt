@@ -84,7 +84,7 @@ class ParcelController(private val parcels: ParcelService) {
     @Access(AccessGroup.ALL)
     @Operation(summary = "Parcel details")
     fun detail(auth: AuthContext, @PathVariable id: UUID): ResponseEntity<ApiResponse<ParcelDetail>> =
-        ApiResponse.ok(parcels.detail(auth.farmId, id))
+        ApiResponse.ok(parcels.detail(auth.farmId, id, auth.role))
 
     @PatchMapping("/{id}")
     @Access(AccessGroup.MANAGERS)

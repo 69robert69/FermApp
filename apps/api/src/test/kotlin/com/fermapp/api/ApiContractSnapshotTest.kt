@@ -105,6 +105,9 @@ class ApiContractSnapshotTest {
     @Autowired
     private lateinit var mapper: ObjectMapper
 
+    @Autowired
+    private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
     @MockitoBean
     private lateinit var upstream: UpstreamHttp
 
@@ -330,6 +333,12 @@ class ApiContractSnapshotTest {
         )
         var admin = login.body.path("data").path("accessToken").asText()
         val refresh = login.body.path("data").path("refreshToken").asText()
+        // The public demo account is seeded as FARM_MANAGER; the contract run needs an
+        // administrator. The token issued above picks up the new role on its next request,
+        // because the access interceptor re-reads the membership every time.
+        jdbc.update(
+            "UPDATE \"FarmMembership\" SET \"role\" = 'ADMIN' WHERE \"userId\" = (SELECT \"id\" FROM \"User\" WHERE \"email\" = 'demo@fermapp.local')",
+        )
         call("GET /auth/me", get("/api/v1/auth/me"), admin)
         val refreshed = call("POST /auth/refresh", body(post("/api/v1/auth/refresh"), map("refreshToken", refresh)), null)
         call("POST /auth/refresh reused token", body(post("/api/v1/auth/refresh"), map("refreshToken", refresh)), null)
@@ -385,8 +394,18 @@ class ApiContractSnapshotTest {
             admin,
         )
         call(
-            "POST /team existing user",
+            "POST /team existing user without password",
             body(post("/api/v1/team"), map("email", "second@farm.example", "fullName", "Second Owner", "role", "FARM_MANAGER")), admin,
+        )
+        call(
+            "POST /team existing user wrong password",
+            body(post("/api/v1/team"), map("email", "second@farm.example", "fullName", "Second Owner", "role", "FARM_MANAGER", "password", "Not-the-password-1")),
+            admin,
+        )
+        call(
+            "POST /team existing user",
+            body(post("/api/v1/team"), map("email", "second@farm.example", "fullName", "Second Owner", "role", "FARM_MANAGER", "password", "Second-farm-2026")),
+            admin,
         )
         val operatorId = operatorMember.body.path("data").path("userId").asText()
         val operator = call(
@@ -608,6 +627,8 @@ class ApiContractSnapshotTest {
             admin,
         )
         call("GET /parcels/field/seasons", get("/api/v1/parcels/$field/seasons"), admin)
+        // An OPERATOR sees no crop prices.
+        call("GET /parcels/field/seasons as operator", get("/api/v1/parcels/$field/seasons"), operator)
         call("GET /parcels/field/development", get("/api/v1/parcels/$field/development"), admin)
 
         // Costs and incomes.

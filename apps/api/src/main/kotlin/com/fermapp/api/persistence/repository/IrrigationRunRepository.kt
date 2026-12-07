@@ -51,11 +51,18 @@ interface IrrigationRunRepository : JpaRepository<IrrigationRun, UUID>, JpaSpeci
     @Query("""
             update IrrigationRun r set r.status = :target, r.pausedAt = null,
                 r.pausedMs = r.pausedMs + :pausedFor, r.updatedAt = :now
-            where r.id = :id
+            where r.id = :id and r.status = :current
             """)
-    fun setResumed(@Param("id") id: UUID, @Param("pausedFor") pausedFor: Long, @Param("now") now: Instant, @Param("target") target: RunStatus): Int
+    fun setResumed(
+        @Param("id") id: UUID,
+        @Param("pausedFor") pausedFor: Long,
+        @Param("now") now: Instant,
+        @Param("target") target: RunStatus,
+        @Param("current") current: RunStatus,
+    ): Int
 
-    fun resume(id: UUID, pausedFor: Long, now: Instant): Int = setResumed(id, pausedFor, now, RunStatus.RUNNING)
+    /** 0 when it was no longer paused (completed, cancelled or resumed meanwhile). */
+    fun resume(id: UUID, pausedFor: Long, now: Instant): Int = setResumed(id, pausedFor, now, RunStatus.RUNNING, RunStatus.PAUSED)
 
     @Transactional
     @Modifying
