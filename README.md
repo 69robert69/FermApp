@@ -18,13 +18,23 @@ Parcels on a map · crop rotation · live field work and irrigation · weather a
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1?logo=postgresql&logoColor=white)
 ![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-e7f352)
 
-[**Download**](#-download) · [**Try it**](#-try-it-in-5-minutes) · [**Architecture**](#%EF%B8%8F-architecture) · [**Development**](#%EF%B8%8F-development) · [**Docs**](#-documentation)
+[**▶ Video**](https://youtu.be/ZZT1k-UhbIQ) · [**Download**](#-download) · [**Try it**](#-try-it-in-5-minutes) · [**Architecture**](#%EF%B8%8F-architecture) · [**Development**](#%EF%B8%8F-development) · [**Docs**](#-documentation)
 
 <img src="docs/images/hero.jpg" alt="FermApp on Windows and Android" />
 
 </div>
 
 ---
+
+## 🎬 Watch the video
+
+<div align="center">
+
+<a href="https://youtu.be/ZZT1k-UhbIQ"><img src="docs/images/video-thumb.jpg" width="720" alt="Watch the FermApp video on YouTube (1:52)" /></a>
+
+<sub>A 2-minute tour: the map, live field work, the copilot and the shared Kotlin code. <a href="https://youtu.be/ZZT1k-UhbIQ">Open on YouTube</a></sub>
+
+</div>
 
 ## ✨ What it does
 
@@ -75,7 +85,7 @@ The app connects to the online server at `https://fermapp-api.onrender.com`, so 
 
 ## 🏆 For the judges
 
-FermApp is one Kotlin Multiplatform app that runs on **Android** and on the **desktop** (Windows, and also macOS and Linux through the JVM), with a Kotlin server behind it. The 300-word essay is in [ESSAY.md](ESSAY.md).
+FermApp is one Kotlin Multiplatform app that runs on **Android** and on the **desktop** (Windows, and also macOS and Linux through the JVM), with a Kotlin server behind it. The 300-word essay is in [ESSAY.md](ESSAY.md), and a 2-minute screencast is on [YouTube](https://youtu.be/ZZT1k-UhbIQ).
 
 ### Run it
 
